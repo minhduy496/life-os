@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="18/11/2026 16:01">
+<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="03/12/2026 14:25">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
@@ -494,6 +494,15 @@
   body.printing .scroll-x { overflow:visible !important; }
   body.printing h2 { break-after: avoid; }
 }
+/* 03/12: bảng khoản chi theo mục */
+.cat-click { cursor:pointer; border-radius:8px; }
+.cat-click:hover { background: var(--surface2, rgb(0 0 0 / .04)); }
+.cat-row { display:flex; align-items:center; gap:10px; padding:8px 6px; border-bottom:1px solid var(--line); cursor:pointer; font-size:14px; }
+.cat-row:hover { background: var(--surface2, rgb(0 0 0 / .04)); }
+.cat-day { display:flex; justify-content:space-between; border-top:2px solid var(--ink); padding:9px 6px 4px; font-size:13px; }
+.cat-tot { display:flex; justify-content:space-between; padding:10px 6px; border-top:2px solid var(--ink); }
+.cat-tr { cursor:pointer; }
+.cat-tr:hover td { background: var(--surface2, rgb(0 0 0 / .04)); }
 </style>
 </head>
 <body>
@@ -1867,7 +1876,7 @@ async function initSync() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfNewer(); });
 let state = load();
 dataSnap = JSON.stringify(dataOf(state));
-const commit = () => { stampDone(); save(); render(); };
+const commit = () => { stampDone(); save(); render(); catReturn(); };
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
 async function doBackup() {
   const json = JSON.stringify(state), name = `life-os-backup-${iso(today())}.json`; let ok = false;
@@ -2156,7 +2165,7 @@ function donut(items, center) {
   const segs = items2.map(i => { const p = i.value / total * 100; const s = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${i.color}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-acc}"/>`; acc += p; return s; }).join('');
   return `<div class="flex items-center gap-4 flex-wrap">
     <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Biểu đồ tròn"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--surface2)" stroke-width="6"/>${segs}<text x="21" y="22.6" text-anchor="middle" class="dtext">${esc(center || '')}</text></svg>
-    <ul class="legend">${items2.map(i => `<li><i style="background:${i.color}"></i><span>${esc(i.label)}<span class="lv">${i.fmt || money(i.value)} · ${Math.round(i.value/total*100)}%</span></span></li>`).join('')}</ul></div>`;
+    <ul class="legend">${items2.map(i => `<li${i.attrs ? ' ' + i.attrs : ''}><i style="background:${i.color}"></i><span>${esc(i.label)}<span class="lv">${i.fmt || money(i.value)} · ${Math.round(i.value/total*100)}%</span></span></li>`).join('')}</ul></div>`;
 }
 function bars(groups, colors, names) {
   const W = 360, H = 150, pad = 18, n = groups.length, max = Math.max(1, ...groups.flatMap(g => g.vals));
@@ -5055,11 +5064,11 @@ function budgetCard(m) {
   const tb = sum(cats, c => state.budget[c]), ts = sum(O), inB = sum(cats, spentOf), outB = ts - inB, left = tb - ts, tp = tb ? ts / tb * 100 : 0;
   const col = p => p > 100 ? 'var(--red)' : p > 80 ? '#D9A214' : 'var(--green)';
   const rows = cats.map(c => { const sp = spentOf(c), b = state.budget[c], p = sp / b * 100, r = b - sp;
-    return `<div class="mb-2"><div class="flex justify-between small gap-2"><span>${esc(c)}</span><span class="nowrap"><span class="muted">${fmt(sp)} / ${fmt(b)}</span> · ${r >= 0 ? `<span class="t-green">còn ${fmt(r)}</span>` : `<b class="t-red">vượt ${fmt(-r)}</b>`}</span></div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${col(p)}"></i></div></div>`; });
+    return `<div class="mb-2 cat-click" data-act="cat-open" data-c="${esc(c)}" data-m="${m}" role="button" tabindex="0" title="Xem các khoản chi"><div class="flex justify-between small gap-2"><span>${esc(c)} <span class="muted tiny">›</span></span><span class="nowrap"><span class="muted">${fmt(sp)} / ${fmt(b)}</span> · ${r >= 0 ? `<span class="t-green">còn ${fmt(r)}</span>` : `<b class="t-red">vượt ${fmt(-r)}</b>`}</span></div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${col(p)}"></i></div></div>`; });
   const noB = [...new Set(O.map(x => x.cat))].filter(c => !(state.budget[c] > 0));
   return `<div class="card pad mt-3"><div class="flex items-center justify-between gap-2 flex-wrap mb-2"><h2 class="h2">Ngân sách ${m === curMonth() ? 'tháng này' : monthLabel(m).toLowerCase()}</h2><button class="btn btn-ghost btn-sm" data-act="goto" data-tab="settings">Sửa ngân sách</button></div>
     <div class="budtot mb-3"><div class="flex justify-between gap-2 flex-wrap small"><span><b>Tổng ngân sách ${money(tb)}</b></span><span>Đã chi <b>${money(ts)}</b> · ${left >= 0 ? `<b class="t-green">còn ${money(left)}</b>` : `<b class="t-red">vượt ${money(-left)}</b>`}</span></div><div class="bar mt-1" style="height:10px"><i style="width:${Math.min(100, tp)}%;background:${col(tp)}"></i></div>
-      <div class="tiny muted mt-1">Không tính trả nợ và phí & lãi ngân hàng.${outB ? ` Trong đó ${money(outB)} thuộc mục chưa đặt ngân sách (${esc(noB.join(', '))}).` : ''}</div></div>
+      <div class="tiny muted mt-1">Không tính trả nợ và phí & lãi ngân hàng.${outB ? ` Trong đó ${money(outB)} thuộc mục chưa đặt ngân sách (${noB.map(c => `<button type="button" class="lk tiny" data-act="cat-open" data-c="${esc(c)}" data-m="${m}">${esc(c)}</button>`).join(', ')}).` : ''} Bấm vào một mục để xem các khoản.</div></div>
     ${rows.join('')}</div>`;
 }
 
@@ -5098,7 +5107,7 @@ function jarView() {
       <div style="text-align:right"><div class="tiny muted">${r.save ? 'Nên để dành' : 'Được chi'}</div><b class="nowrap">${money(r.alloc)}</b></div></div>
       <div class="bar mt-2"><i style="width:${Math.min(100, p)}%;background:${col}"></i></div>
       <div class="flex justify-between small mt-1"><span>${r.save ? 'Đã để dành' : 'Đã chi'} <b>${money(r.used)}</b></span>${r.save ? (r.left > 0 ? `<span class="t-amber">còn thiếu ${money(r.left)}</span>` : '<span class="t-green">đủ ✓</span>') : over ? `<b class="t-red">vượt ${money(-r.left)}</b>` : `<span class="t-green">còn ${money(r.left)}</span>`}</div>
-      ${cl.length ? `<div class="tiny muted mt-2">${cl.map(([c, v]) => `${esc(c)} ${fmt(v)}${state.budget[c] ? `<span class="muted">/${fmt(state.budget[c])}</span>` : ''}`).join(' · ')}</div>` : ''}
+      ${cl.length ? `<div class="tiny muted mt-2">${cl.map(([c, v]) => `<button type="button" class="lk tiny" data-act="cat-open" data-c="${esc(c)}" data-m="${state.month}">${esc(c)} ${fmt(v)}${state.budget[c] ? `/${fmt(state.budget[c])}` : ''}</button>`).join(' · ')}</div>` : ''}
       ${r.save ? `<div class="tiny muted mt-1">${C.saveW[r.k] ? `Tính theo tiền chuyển vào ${esc(wName(wById(C.saveW[r.k])) || 'ví đã chọn')}.` : 'Chưa chọn ví để dành: bấm “Chỉnh tỷ lệ & xếp mục”.'}</div>` : ''}
       ${r.bud > r.alloc && r.alloc > 0 && !r.save ? `<div class="tiny t-amber mt-1">Tổng ngân sách các mục trong hũ (${money(r.bud)}) lớn hơn phần tiền của hũ.</div>` : ''}</div>`; };
   const base = C.base === 'fixed' ? 'thu nhập cố định đã đặt' : C.base === 'salary' ? 'lương' : 'tổng thu';
@@ -5304,7 +5313,7 @@ function repHTML(m) {
     <div class="stats s4 mt-2">${s.carry !== null ? stat('Còn lại tháng trước', money(s.carry)) : ''}${stat('Thu', money(s.tin), 't-green')}${stat('Chi tiêu', money(sp))}${stat('Trả nợ', money(s.debt), 't-purple')}${stat('Thu − chi', money(s.rest), s.rest < 0 ? 't-red' : '')}${s.lend ? stat(s.lend > 0 ? 'Cho mượn ra' : 'Nhận lại tiền cho mượn', money(Math.abs(s.lend))) : ''}${s.end !== null ? stat('Còn lại cuối tháng', money(s.end), s.end < 0 ? 't-red' : 't-green') : ''}</div>
     <p class="small mt-2">So với ${monthLabel(shiftMonth(m, -1)).toLowerCase()}: thu ${money(ps.tin)} (${repPct(s.tin, ps.tin) || '—'}), chi tiêu ${money(psp)} (${repPct(sp, psp) || '—'}), trả nợ ${money(ps.debt)}.</p>
     <h3 class="h3 mt-3">Chi theo mục</h3>
-    ${tbl(['Mục', 'Hũ', 'Đã chi', 'Ngân sách', 'Còn / vượt', 'Tháng trước'], R.cats.map(r => `<tr><td>${esc(r.c)}</td><td class="muted">${esc(r.jar)}</td><td>${fmt(r.v)}</td><td>${r.b ? fmt(r.b) : '—'}</td><td class="${r.b && r.v > r.b ? 't-red' : r.b ? 't-green' : ''}">${r.b ? (r.v > r.b ? 'vượt ' + fmt(r.v - r.b) : 'còn ' + fmt(r.b - r.v)) : ''}</td><td class="muted">${r.p ? fmt(r.p) : '—'}</td></tr>`), ['Tổng', '', fmt(s.tout), tb ? fmt(tb) : '', '', fmt(ps.tout)])}
+    ${tbl(['Mục', 'Hũ', 'Đã chi', 'Ngân sách', 'Còn / vượt', 'Tháng trước'], R.cats.map(r => `<tr class="cat-tr" data-act="cat-open" data-c="${esc(r.c)}" data-m="${m}" data-from="rep"><td>${esc(r.c)} <span class="muted tiny noprint">›</span></td><td class="muted">${esc(r.jar)}</td><td>${fmt(r.v)}</td><td>${r.b ? fmt(r.b) : '—'}</td><td class="${r.b && r.v > r.b ? 't-red' : r.b ? 't-green' : ''}">${r.b ? (r.v > r.b ? 'vượt ' + fmt(r.v - r.b) : 'còn ' + fmt(r.b - r.v)) : ''}</td><td class="muted">${r.p ? fmt(r.p) : '—'}</td></tr>`), ['Tổng', '', fmt(s.tout), tb ? fmt(tb) : '', '', fmt(ps.tout)])}
     <h3 class="h3 mt-3">6 hũ</h3>
     <p class="tiny muted">Chia trên ${money(R.J.pool)} (thu ${money(R.J.income)}${R.J.C.debtFirst ? ` − trả nợ ${money(R.J.debt)}` : ''}).</p>
     ${tbl(['Hũ', 'Tỷ lệ', 'Phần tiền', 'Đã chi / để dành', 'Còn / vượt'], R.J.R.map(r => `<tr><td>${r.ic} ${esc(r.n)}</td><td>${r.p}%</td><td>${fmt(r.alloc)}</td><td>${fmt(r.used)}</td><td class="${r.save ? (r.left > 0 ? 't-amber' : 't-green') : r.left < 0 ? 't-red' : 't-green'}">${r.save ? (r.left > 0 ? 'thiếu ' + fmt(r.left) : 'đủ') : r.left < 0 ? 'vượt ' + fmt(-r.left) : 'còn ' + fmt(r.left)}</td></tr>`))}
@@ -5372,6 +5381,40 @@ const MONEY3_A = {
   'rep-print': () => { document.body.classList.add('printing'); const off = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); setTimeout(off, 60000); },
   'rep-xlsx': () => repXlsx(),
 };
+
+/* --- Bấm vào một mục chi: bảng các khoản của mục đó trong tháng (03/12) --- */
+let CAT_V = null, CAT_RET = null;
+function catOpen(c, m, from) {
+  CAT_V = { c, m: m || state.month || curMonth(), sort: (CAT_V && CAT_V.c === c && CAT_V.sort) || 'date', from: from !== undefined ? from : (CAT_V && CAT_V.c === c ? CAT_V.from : '') };
+  const { m: mm, sort } = CAT_V, L = monthOut(mm).filter(x => x.cat === c), prevT = sum(monthOut(shiftMonth(mm, -1)).filter(x => x.cat === c)), tot = sum(L), b = state.budget[c] || 0;
+  const S = [...L].sort(sort === 'amt' ? (a, b2) => b2.amount - a.amount : (a, b2) => b2.date.localeCompare(a.date) || (b2.amount - a.amount));
+  const byDay = {}; L.forEach(x => { byDay[x.date] = (byDay[x.date] || 0) + x.amount; });
+  const jar = isDebtCost(c) ? 'Trả nợ (trừ trước khi chia hũ)' : (JARS.find(j => j[0] === jarOf(c)) || [])[1];
+  let d0 = '';
+  const rows = S.map(x => { let h = '';
+    if (sort === 'date' && x.date !== d0) { d0 = x.date; h += `<div class="cat-day"><b>${WDN[parseISO(x.date).getDay()]} · ${fmtShort(parseISO(x.date))}</b><span class="muted">${fmt(byDay[x.date])}</span></div>`; }
+    return h + `<div class="cat-row" data-act="cat-edit" data-id="${x.id}" role="button" tabindex="0" title="Bấm để sửa"><div style="flex:1;min-width:0"><div>${esc(x.item)}</div><div class="tiny muted">${sort === 'amt' ? fmtShort(parseISO(x.date)) + ' · ' : ''}${esc(wName(wById(x.w)) || 'chưa gắn ví')}${x.note ? ' · ' + esc(x.note) : ''}</div></div><b class="nowrap">${fmt(x.amount)}</b></div>`; }).join('');
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:720px">
+    <div class="flex items-center justify-between gap-2 mb-2">${CAT_V.from === 'rep' ? `<button class="btn btn-ghost btn-sm" data-act="rep-open-m" data-m="${mm}">‹ Báo cáo</button>` : ''}<h2 class="h2" style="flex:1">${esc(c)}</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <div class="flex items-center justify-between gap-2 mb-3"><button class="btn btn-line btn-sm" data-act="cat-m" data-n="-1" aria-label="Tháng trước">‹</button><b>${monthLabel(mm)}</b><button class="btn btn-line btn-sm" data-act="cat-m" data-n="1" aria-label="Tháng sau">›</button></div>
+    <div class="stats s4">${stat('Đã chi', money(tot))}${b ? stat(tot > b ? 'Vượt ngân sách' : 'Còn trong ngân sách', money(Math.abs(b - tot)), tot > b ? 't-red' : 't-green') : stat('Ngân sách', 'chưa đặt')}${stat('Số khoản', String(L.length))}${stat('Tháng trước', money(prevT))}</div>
+    <p class="tiny muted mt-2">${b ? `Ngân sách ${money(b)} · ` : ''}${jar ? `Thuộc hũ: ${esc(jar)} · ` : ''}${prevT ? `So với tháng trước ${tot >= prevT ? '+' : '−'}${money(Math.abs(tot - prevT))}` : ''}</p>
+    <div class="flex items-center justify-between gap-2 flex-wrap mt-3 mb-2"><div class="flex gap-1"><button class="chip ${sort === 'date' ? 'on' : ''}" data-act="cat-sort" data-v="date">Theo ngày</button><button class="chip ${sort === 'amt' ? 'on' : ''}" data-act="cat-sort" data-v="amt">Số tiền lớn nhất</button></div>
+      <button class="btn btn-line btn-sm" data-act="cat-add">+ Thêm khoản vào mục này</button></div>
+    ${L.length ? `<div class="cat-tb">${rows}<div class="cat-tot"><b>Tổng ${L.length} khoản</b><b>${fmt(tot)}</b></div></div><p class="tiny muted mt-2">Bấm vào một khoản để sửa số tiền, đổi mục hoặc xóa.</p>` : '<p class="small muted">Tháng này chưa có khoản chi nào trong mục này.</p>'}</div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+}
+// sau khi sửa / thêm một khoản từ bảng của mục: mở lại bảng
+function catReturn() { if (!CAT_RET) return; const r = CAT_RET; CAT_RET = null; setTimeout(() => { if (!$('#modal').classList.contains('on')) catOpen(r.c, r.m); }, 0); }
+Object.assign(MONEY3_A, {
+  'cat-open': el => catOpen(el.dataset.c, el.dataset.m || state.month, el.dataset.from || ''),
+  'cat-m': el => catOpen(CAT_V.c, shiftMonth(CAT_V.m, Number(el.dataset.n))),
+  'cat-sort': el => { CAT_V.sort = el.dataset.v; catOpen(CAT_V.c, CAT_V.m); },
+  'cat-edit': el => { const o = byId(state.out, el.dataset.id); if (!o) return; CAT_RET = { c: CAT_V.c, m: CAT_V.m }; outForm(o); },
+  'cat-add': () => { CAT_RET = { c: CAT_V.c, m: CAT_V.m }; const td = iso(today()); outForm(null, { cat: CAT_V.c, date: monthOf(td) === CAT_V.m ? td : CAT_V.m + '-01' }); },
+  'rep-open-m': el => repOpen(el.dataset.m),
+});
 
 /* ===================== QUẢN TRỊ & CẬP NHẬT KHÔNG CẦN DEPLOY (18/11) =====================
    Bản trên web là một trang khởi động nhỏ: mỗi lần mở, nó tải file app mới nhất từ “nguồn cập nhật” (một file trên GitHub),
@@ -5520,7 +5563,7 @@ function moneyView0() {
   if (sub === 'flow') {
     const m = state.month, s = monthSummary(m), outs = [...monthOut(m)].sort((a, b) => b.date.localeCompare(a.date)), ins = [...monthIn(m)].sort((a, b) => b.date.localeCompare(a.date));
     const byCat = {}; monthOut(m).forEach(x => byCat[x.cat] = (byCat[x.cat] || 0) + x.amount);
-    let k = 0; const items = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ label: c, value: v, color: c === DEBT_CAT ? DEBT_COLOR : PAL[k++ % PAL.length] }));
+    let k = 0; const items = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ label: c, value: v, color: c === DEBT_CAT ? DEBT_COLOR : PAL[k++ % PAL.length], attrs: `class="cat-click" data-act="cat-open" data-c="${esc(c)}" data-m="${m}" role="button" tabindex="0" title="Xem các khoản chi"` }));
     const year = m.slice(0, 4), yr = Array.from({ length: 12 }, (_, i) => { const mm = `${year}-${String(i+1).padStart(2,'0')}`; const x = monthSummary(mm); return { mm, ...x }; });
     return head + `<div class="flex items-center justify-between mb-3"><button class="btn btn-line btn-sm" data-act="fm" data-n="-1" aria-label="Tháng trước">‹</button>
       <input type="month" class="input" style="width:170px" value="${m}" data-chg="month" aria-label="Chọn tháng"><button class="btn btn-line btn-sm" data-act="fm" data-n="1" aria-label="Tháng sau">›</button></div>
