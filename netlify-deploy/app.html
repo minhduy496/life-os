@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="14/12/2026 15:26">
+<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="14/12/2026 15:55">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
@@ -4727,7 +4727,7 @@ function walletView() {
   const cRow = w => { const b = wBal(w), i = cardInfo(w);
     return `<div class="trow" data-act="w-open" data-id="${w.id}" style="align-items:center;cursor:pointer"><span style="font-size:20px;width:26px;flex:none" aria-hidden="true">💳</span><div style="flex:1;min-width:0"><div class="tname" style="font-size:14px">${esc(wName(w))}</div>
       <div class="meta">${i ? (i.done ? `<span class="pill s-done">✓ Đã trả kỳ ${fmtShort(parseISO(i.due))}</span>` : `<span class="${i.days < 0 ? 'due-red' : i.days <= 3 ? 'due-amber' : ''}">Hạn ${fmtShort(parseISO(i.due))} · cần trả <b>${money(i.need)}</b></span>${i.est ? '<span class="tiny t-amber">chưa nhập sao kê</span>' : ''}`) : '<span class="t-amber">Chưa nhập ngày thanh toán</span>'}${w.stmtDay ? '' : '<span class="tiny muted">chưa có ngày sao kê</span>'}</div></div>
-      <div style="text-align:right;flex:none"><div class="tiny muted">Dư nợ</div><b class="nowrap">${money(b)}</b></div></div>`; };
+      <div style="text-align:right;flex:none"><div class="tiny muted">Dư nợ</div><b class="nowrap">${money(b)}</b><div><button class="btn btn-line btn-sm mt-1" data-act="mx-open" data-w="${w.id}" title="Ghi nhiều khoản quẹt thẻ này">☰ Ghi khoản quẹt</button></div></div></div>`; };
   const loose = state.out.filter(x => !x.w && monthOf(x.date) === curMonth()).length + state.inn.filter(x => !x.w && monthOf(x.date) === curMonth()).length;
   return `<div class="stats s4">${stat('Tiền đang có', money(cash), 't-green')}${stat('Rút được', money(free))}${stat('Nợ thẻ tín dụng', money(card), card ? 't-purple' : '')}${stat('Nợ vay (tab Vay)', money(loanDebt))}${LD.length ? stat('Cho mượn (người khác nợ)', money(wLend())) : ''}${stat('Tài sản ròng', money(cash + wLend() - card - loanDebt), cash + wLend() - card - loanDebt < 0 ? 't-red' : 't-green')}</div>
     <p class="tiny muted mt-2">Tiền đang có = tiền trong các ví = “Còn lại cuối tháng” ở Thu chi.${card ? ` Trả hết nợ thẻ thì còn <b>${money(cash - card)}</b>.` : ''}${LD.length ? ` Tiền cho mượn ${money(wLend())} theo dõi riêng.` : ''}</p>
@@ -4766,7 +4766,7 @@ function wOpen(id, more) {
     <div class="mt-2"><span class="small muted">${cr ? 'Dư nợ' : 'Số dư'}</span> <b style="font-size:22px" class="${!cr && b < 0 ? 't-red' : ''}">${money(b)}</b>${w.minKeep ? `<span class="small muted"> · rút được ${money(wFree(w))}</span>` : ''}</div>
     ${(() => { const pre = [...state.out, ...state.inn].filter(x => x.w === w.id && w.openDate && x.date < w.openDate); return pre.length ? `<p class="small t-amber mt-2">${pre.length} khoản gắn ví này ghi trước ngày bắt đầu theo dõi (${fmtShort(parseISO(w.openDate))}) nên <b>không trừ / cộng vào số dư</b>: ${esc(pre.slice(0, 3).map(x => (x.item || x.src) + ' ' + fmt(x.amount)).join(', '))}${pre.length > 3 ? '…' : ''}. Nếu số dư ban đầu nhập trước khi có các khoản này, bấm Sửa và đổi “Số dư tính tại ngày” về ${fmtShort(parseISO(pre.map(x => x.date).sort()[0]))}.</p>` : ''; })()}
     ${cardHTML}
-    <div class="flex gap-2 flex-wrap mt-3"><button class="btn btn-line btn-sm" data-act="w-reco" data-id="${w.id}">Đối chiếu số dư</button>${cr ? '' : `<button class="btn btn-line btn-sm" data-act="xf-add" data-from="${w.id}">⇄ Chuyển tiền</button>`}<button class="btn btn-line btn-sm" data-act="w-out" data-id="${w.id}">${cr ? '+ Ghi khoản quẹt' : '+ Chi'}</button><button class="btn btn-line btn-sm" data-act="w-in" data-id="${w.id}">${cr ? '+ Hoàn tiền' : '+ Thu'}</button><button class="btn btn-ghost btn-sm" data-act="w-edit" data-id="${w.id}">Sửa</button></div>
+    <div class="flex gap-2 flex-wrap mt-3"><button class="btn btn-line btn-sm" data-act="w-reco" data-id="${w.id}">Đối chiếu số dư</button>${cr ? '' : `<button class="btn btn-line btn-sm" data-act="xf-add" data-from="${w.id}">⇄ Chuyển tiền</button>`}<button class="btn btn-line btn-sm" data-act="w-out" data-id="${w.id}">${cr ? '+ Ghi khoản quẹt' : '+ Chi'}</button><button class="btn btn-line btn-sm" data-act="mx-open" data-w="${w.id}">☰ Ghi nhiều khoản</button><button class="btn btn-line btn-sm" data-act="w-in" data-id="${w.id}">${cr ? '+ Hoàn tiền' : '+ Thu'}</button><button class="btn btn-ghost btn-sm" data-act="w-edit" data-id="${w.id}">Sửa</button></div>
     <h3 class="small mt-4 mb-1"><b>Lịch sử</b> <span class="muted">(${M.length} khoản từ ${w.openDate ? fmtShort(parseISO(w.openDate)) : 'đầu'})</span></h3>
     <div>${shown.map(m => `<div class="trow" id="wm-${m.id}" data-act="${act(m)}" data-id="${m.id}" style="align-items:center;padding:7px 0;cursor:pointer"><span class="small" style="width:44px;flex:none">${fmtShort(parseISO(m.d))}</span><div style="flex:1;min-width:0" class="small">${esc(m.t || '')}${m.cat && m.cat !== state.cfg.expCats[0] ? ` <span class="tiny muted">${esc(m.cat)}</span>` : ''}</div>
       <div style="text-align:right;flex:none"><b class="small ${(cr ? -m.a : m.a) > 0 ? 't-green' : ''}">${m.a > 0 ? '+' : '−'}${fmt(Math.abs(m.a))}</b><div class="tiny muted">${fmt(m.bal)}</div></div></div>`).join('') || emptyBox('Chưa có giao dịch gắn với ví này.')}
@@ -5168,15 +5168,16 @@ function mxParseLine(line, H) {
   return { item: name, amount: amt, cat: g.cat, w: f ? f.w.id : (g.w && wById(g.w) ? g.w : ''), auto: !!f };
 }
 // Bảng ghi nhiều ngày: mỗi ngày một phần, mỗi dòng chọn khoản (gợi ý từ các lần trước), số tiền, mục, ví
-const mxNewRow = (o = {}) => ({ item: '', amount: 0, cat: state.cfg.expCats[0], w: state.cfg.lastWout && wById(state.cfg.lastWout) ? state.cfg.lastWout : '', ...o });
+const mxDefW = () => MX && MX.w && wById(MX.w) ? MX.w : state.cfg.lastWout && wById(state.cfg.lastWout) ? state.cfg.lastWout : '';
+const mxNewRow = (o = {}) => ({ item: '', amount: 0, cat: state.cfg.expCats[0], w: mxDefW(), ...o });
 function mxFreq() { // khoản hay ghi trong 90 ngày: tên, số tiền gần nhất, mục, ví
   const from = iso(addDays(today(), -90)), M = new Map();
   [...state.out].filter(o => o.date >= from && o.cat !== DEBT_CAT && !isDebtCost(o.cat) && !/doi chieu/.test(fold(o.item))).sort((a, b) => a.date.localeCompare(b.date)).forEach(o => { const k = fold(o.item).trim(); if (!k) return; const r = M.get(k) || { n: 0 }; M.set(k, { n: r.n + 1, item: o.item, amount: o.amount, cat: o.cat, w: o.w || '' }); });
   return [...M.values()].filter(r => r.n >= 2).sort((a, b) => b.n - a.n).slice(0, 16); }
 const mxK = v => v >= 1e6 ? (Math.round(v / 1e5) / 10 + 'tr').replace('.', ',') : v >= 1000 ? Math.round(v / 1000) + 'k' : String(v);
-function mxOpen(date) {
+function mxOpen(date, wid) {
   const d = date || (state.month === curMonth() ? iso(today()) : state.month + '-01');
-  MX = { days: [{ date: d, rows: [mxNewRow()] }], txt: '', txtDay: 0, F: mxFreq() };
+  MX = { w: wid && wById(wid) ? wid : '', days: [], txt: '', txtDay: 0, F: mxFreq() }; MX.days = [{ date: d, rows: [mxNewRow()] }];
   modalCfg = null; mxRender(); $('#modal').classList.add('on'); $('#fab').style.display = 'none';
 }
 function mxRead() { if (!MX) return; const t = $('#mx-txt'), td = $('#mx-txtday'); if (t) MX.txt = t.value; if (td) MX.txtDay = Number(td.value) || 0;
@@ -5200,7 +5201,9 @@ function mxRender0() {
         <select class="input" data-mx="cat" data-d="${di}" data-i="${i}" aria-label="Mục chi">${catO(r.cat)}</select><select class="input ${r.w || !ok(r) ? '' : 'mx-now'}" data-mx="w" data-d="${di}" data-i="${i}" aria-label="Ví">${wO(r.w)}</select><button class="btn btn-ghost btn-sm" data-act="mx-del" data-d="${di}" data-i="${i}" aria-label="Bỏ dòng">✕</button></div>`).join('')}
       <button class="btn btn-ghost btn-sm" data-act="mx-addrow" data-d="${di}">+ Thêm dòng</button></div>`; };
   const last = MX.days[MX.days.length - 1].date, first = MX.days.map(D => D.date).sort()[0];
-  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:820px"><div class="flex items-center justify-between mb-1"><h2 class="h2">Ghi nhiều khoản chi</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+  const W0 = MX.w && wById(MX.w);
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:820px"><div class="flex items-center justify-between mb-1"><h2 class="h2">${W0 ? `${isCredit(W0) ? 'Ghi nhiều khoản quẹt' : 'Ghi nhiều khoản chi'} · ${wKind(W0.kind)[2]} ${esc(wName(W0))}` : 'Ghi nhiều khoản chi'}</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    ${W0 ? `<p class="small mb-1">Các dòng mới mặc định ${isCredit(W0) ? 'quẹt' : 'chi'} từ <b>${esc(wName(W0))}</b>${isCredit(W0) ? ` · dư nợ hiện tại ${money(Math.max(0, wBal(W0)))}` : ''}. Dòng nào dùng ví khác thì đổi ở cột ví.</p>` : ''}
     <p class="tiny muted mb-2">Mỗi ngày một phần. Bấm các ô “+ khoản hay ghi” để thêm nhanh (đã điền sẵn số tiền, mục, ví lần trước, sửa lại được), hoặc gõ vào dòng trống: gõ tên khoản là app gợi ý, chọn xong tự điền mục và ví.</p>
     <datalist id="mx-items">${[...new Set(state.out.slice(-400).map(o => o.item))].slice(-200).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     ${MX.days.map(day).join('')}
@@ -5216,7 +5219,7 @@ function mxRender0() {
 document.addEventListener('change', e => { const el = e.target; if (!MX || !el.matches || !el.matches('[data-mx="item"]')) return;
   const d = el.dataset.d, i = el.dataset.i, q = k => $(`#modal [data-mx="${k}"][data-d="${d}"][data-i="${i}"]`), h = mxHist().get(fold(el.value)); if (!h) return;
   const a = q('amount'), c = q('cat'), w = q('w');
-  if (a && !parseVnd(a.value)) a.value = fmt(h.amount); if (c && state.cfg.expCats.includes(h.cat)) c.value = h.cat; if (w && h.w && wById(h.w)) { w.value = h.w; w.classList.remove('mx-now'); }
+  if (a && !parseVnd(a.value)) a.value = fmt(h.amount); if (c && state.cfg.expCats.includes(h.cat)) c.value = h.cat; if (w && !MX.w && h.w && wById(h.w)) { w.value = h.w; w.classList.remove('mx-now'); }
   const D = MX.days[Number(d)]; if (D && Number(i) === D.rows.length - 1) setTimeout(() => { if (!MX) return; mxRead(); const D2 = MX.days[Number(d)]; if (D2 && D2.rows[D2.rows.length - 1].item) { D2.rows.push(mxNewRow()); mxRender(); } }, 0); });
 function mxSave() {
   mxRead(); const L = MX.days.flatMap(D => D.rows.filter(r => r.amount > 0 && String(r.item).trim()).map(r => ({ ...r, date: D.date }))); if (!L.length) return;
@@ -5398,12 +5401,12 @@ async function repXlsx() {
 
 const MONEY3_A = {
   'jar-cfg': () => jarForm(),
-  'mx-open': () => mxOpen(),
+  'mx-open': el => mxOpen(null, el.dataset.w),
   'mx-parse': () => { mxRead(); const H = mxHist(), D = MX.days[MX.txtDay] || MX.days[0], L = MX.txt.split(/\n|;|,(?!\d{3}(?:\D|$))/).map(x => mxParseLine(x, H)).filter(Boolean);
-    L.forEach(r => { if (!r.w) r.w = mxNewRow().w; }); D.rows = [...D.rows.filter(r => r.item || r.amount), ...L, mxNewRow()]; MX.txt = ''; mxRender(); },
+    L.forEach(r => { if (MX.w && !r.auto) r.w = MX.w; else if (!r.w) r.w = mxNewRow().w; }); D.rows = [...D.rows.filter(r => r.item || r.amount), ...L, mxNewRow()]; MX.txt = ''; mxRender(); },
   'mx-addrow': el => { mxRead(); MX.days[Number(el.dataset.d)].rows.push(mxNewRow()); mxRender(); const R = $$(`#modal [data-mx="item"][data-d="${el.dataset.d}"]`); if (R.length) R[R.length - 1].focus(); },
   'mx-del': el => { mxRead(); const D = MX.days[Number(el.dataset.d)]; D.rows.splice(Number(el.dataset.i), 1); if (!D.rows.length) D.rows.push(mxNewRow()); mxRender(); },
-  'mx-pick': el => { mxRead(); const D = MX.days[Number(el.dataset.d)], f = MX.F[Number(el.dataset.f)]; if (!D || !f) return; const row = mxNewRow({ item: f.item, amount: f.amount, cat: state.cfg.expCats.includes(f.cat) ? f.cat : state.cfg.expCats[0], w: f.w && wById(f.w) ? f.w : mxNewRow().w });
+  'mx-pick': el => { mxRead(); const D = MX.days[Number(el.dataset.d)], f = MX.F[Number(el.dataset.f)]; if (!D || !f) return; const row = mxNewRow({ item: f.item, amount: f.amount, cat: state.cfg.expCats.includes(f.cat) ? f.cat : state.cfg.expCats[0], w: MX.w ? MX.w : f.w && wById(f.w) ? f.w : mxNewRow().w });
     const emp = D.rows.findIndex(r => !r.item && !r.amount); if (emp >= 0) D.rows.splice(emp, 0, row); else D.rows.push(row); if (!D.rows.some(r => !r.item && !r.amount)) D.rows.push(mxNewRow()); mxRender(); },
   'mx-addday': el => { mxRead(); const d = el.dataset.to; if (MX.days.some(D => D.date === d)) return toast('Ngày này đã có trong bảng'); MX.days.push({ date: d, rows: [mxNewRow()] }); MX.days.sort((a, b) => a.date.localeCompare(b.date)); mxRender(); },
   'mx-delday': el => { mxRead(); MX.days.splice(Number(el.dataset.d), 1); MX.txtDay = 0; mxRender(); },
