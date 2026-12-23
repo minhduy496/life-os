@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="14/12/2026 15:55">
+<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="23/12/2026 10:08">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
@@ -509,6 +509,37 @@
 .mxchips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
 .mxchips .chip { font-size:12px; padding:3px 9px; }
 .mxfoot { position:sticky; bottom:-1px; background:var(--surface,#fffaf3); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 0 2px; margin-top:10px; border-top:1px solid var(--line); }
+/* 23/12: dễ đọc hơn — chữ phụ đậm hơn (đạt tương phản 4,5:1), chữ nhỏ nhất 12px, nút đủ lớn để chạm */
+:root[data-theme="light"] { --muted:#6B5644; --amber:#835B00; --green:#336B42; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --muted:#6B5644; --amber:#835B00; --green:#336B42; } }
+.tiny { font-size:12px; } .small { font-size:13px; } .meta { font-size:12.5px; }
+.label { font-size:13px; }
+@media (pointer:coarse) {
+  .btn-sm, .chip, .seg button, .pill-btn { min-height:40px; }
+  .chk { width:40px; height:40px; }
+  .hc { min-width:38px; min-height:38px; }
+  .lk.tiny { display:inline-block; padding:8px 0; }
+}
+/* nhịp làm việc */
+.tn2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.trc .meta { margin-top:4px; }
+.trc .wh { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pdot { width:8px; height:8px; border-radius:50%; background:var(--red); display:inline-block; }
+.mit { border:2px solid var(--accent, #8A5A35); }
+.coach-al { border-left:4px solid var(--amber); background:var(--amber-bg); }
+.rvnav { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-top:12px; }
+.rvs { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border-radius:12px; border:1px solid var(--line); background:var(--surface); font-size:12px; color:var(--muted); min-height:52px; }
+.rvs b { width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--surface2); color:var(--ink); }
+.rvs.on { border-color:var(--accent, #8A5A35); color:var(--ink); font-weight:600; } .rvs.on b { background:var(--accent, #8A5A35); color:#fff; }
+.rvs.ok b { background:var(--green-bg); color:var(--green); }
+.rvcard { border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--surface2); }
+.rvdays { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; }
+.rvd { display:flex; flex-direction:column; align-items:center; padding:6px 2px; border-radius:10px; border:1px solid var(--line); }
+.rvd .n { font-size:18px; font-weight:700; } .rvd.bad { border-color:var(--red); background:var(--red-bg); } .rvd.bad .n { color:var(--red); } .rvd.emp .n { color:var(--muted); }
+.hero { padding:16px 18px; } .hero-v { font-size:30px; font-weight:700; letter-spacing:-.5px; line-height:1.15; }
+.hero-s { display:flex; gap:14px; flex-wrap:wrap; font-size:14px; } .hero-s span { white-space:nowrap; }
+.seg-v button { font-size:12.5px; padding:6px 10px; }
+@media (max-width:640px) { .hero-v { font-size:26px; } .rvs span { font-size:11.5px; } }
 </style>
 </head>
 <body>
@@ -586,7 +617,7 @@ const NAV = [
 ];
 const SUBS = {
   home:  [['today','Hôm nay'],['review','Review tuần']],
-  work:  [['proj','Dự án'],['biz','Kinh doanh'],['list','Việc cần làm'],['week','Tuần này'],['kanban','Kanban'],['matrix','Eisenhower'],['cal','Lịch'],['gantt','Dòng thời gian'],['done','Done']],
+  work:  [['today','Hôm nay & tuần'],['proj','Dự án'],['biz','Kinh doanh'],['done','Đã xong']],
   money: [['wallets','Ví & thẻ'],['flow','Thu chi'],['jars','6 hũ'],['loans','Vay – Trả nợ'],['save','Tiết kiệm']],
   study: [['courses','Môn học'],['stasks','Task học'],['learn','Khóa học & sách']],
   health:[['menu','Thực đơn'],['shop','Đi chợ'],['fridge','Tủ lạnh'],['weight','Cân nặng'],['breath','Hơi thở']],
@@ -1882,7 +1913,7 @@ async function initSync() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfNewer(); });
 let state = load();
 dataSnap = JSON.stringify(dataOf(state));
-const commit = () => { stampDone(); save(); render(); catReturn(); };
+const commit = () => { stampDone(); coachHook(); save(); render(); catReturn(); };
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
 async function doBackup() {
   const json = JSON.stringify(state), name = `life-os-backup-${iso(today())}.json`; let ok = false;
@@ -2111,7 +2142,7 @@ const areaTag = id => { const a = areaOf(id); return a ? `<span class="tag" styl
 const openTasks = () => state.tasks.filter(t => t.status !== 'Xong' && !t.na && !hasKids(t));   // chỉ việc nhỏ nhất; việc lớn tự tính từ việc con
 const mealsDone = ds => { const dm = dayMeals(dayIdx(ds)), ea = state.diet.eaten[ds] || {}, pl = MEALS.filter(m => hasMeal(dm[m])); return pl.length > 0 && pl.every(m => ea[m]); };
 const isOn = (h, k) => !!(state.checks[h.id] || {})[k] || (h.auto === 'meals' && mealsDone(k));
-const autoUrg = t => !t.urg && !!t.due && t.status !== 'Xong' && !t.na && daysLeft(t.due) <= 3;   // còn ≤ 3 ngày hoặc quá hạn → tự tính khẩn cấp
+const autoUrg = t => !t.urg && !!t.due && t.status !== 'Xong' && !t.na && daysLeft(t.due) <= 7;   // còn ≤ 7 ngày hoặc quá hạn → tự tính khẩn cấp
 const isUrg = t => !!t.urg || autoUrg(t);
 const quad = t => t.imp && isUrg(t) ? 1 : t.imp ? 2 : isUrg(t) ? 3 : 4;
 const QUAD = { 1:'① Làm ngay', 2:'② Lên lịch', 3:'③ Giao / làm nhanh', 4:'④ Bỏ bớt' };
@@ -2298,7 +2329,8 @@ function goalForm(g) {
   const isNew = !g; g = g || { name:'', area:'', progress:0, status:'Chưa bắt đầu', due:'', why:'' };
   openForm({ title: isNew ? 'Thêm mục tiêu' : 'Sửa mục tiêu', values: g,
     fields: [{ key:'name', label:'Tên mục tiêu', required:true }, { key:'area', label:'Mảng', type:'select', options:areaOpts(), half:true }, { key:'status', label:'Trạng thái', type:'select', options:GOAL_ST, half:true },
-      { key:'progress', label:'Tiến độ (%)', type:'number', half:true }, { key:'due', label:'Hạn chót', type:'date', half:true }, { key:'why', label:'Vì sao quan trọng', type:'textarea' }],
+      { key:'proj', label:'Gắn với dự án (tiến độ tự tính từ việc con)', type:'select', options:[{ v:'', l:'— Không gắn, tự nhập tiến độ —' }, ...projOpts().filter(p => !tDone(p)).map(p => ({ v:p.id, l:(p.icon ? p.icon + ' ' : '') + p.name }))] },
+      { key:'progress', label:'Tiến độ (%) — khi không gắn dự án', type:'number', half:true }, { key:'due', label:'Hạn chót', type:'date', half:true }, { key:'why', label:'Vì sao quan trọng', type:'textarea' }],
     onSave: v => { v.progress = Math.min(100, Math.max(0, v.progress || 0)); if (isNew) state.goals.push({ id: uid(), ...v }); else Object.assign(g, v); },
     onDelete: isNew ? null : () => { state.goals = state.goals.filter(x => x !== g); } });
 }
@@ -2309,7 +2341,7 @@ function habitForm() {
 
 /* ---------- 6) CÁC MÀN HÌNH ---------- */
 const stat = (l, v, tone = '') => `<div class="stat"><div class="l">${l}</div><div class="v ${tone}">${v}</div></div>`;
-const seg = (tab, items, cur) => `<div class="seg" role="group">${items.map(([id, l]) => `<button data-act="sub" data-tab="${tab}" data-id="${id}" aria-pressed="${cur === id}">${l}</button>`).join('')}</div>`;
+const seg = (tab, items, cur) => `<div class="seg" role="group">${items.filter(([id]) => !subHidden(tab, id) || id === cur).map(([id, l]) => `<button data-act="sub" data-tab="${tab}" data-id="${id}" aria-pressed="${cur === id}">${l}</button>`).join('')}</div>`;
 const emptyBox = t => `<div class="empty">${t}</div>`;
 // Nhớ khối <details data-keep="…"> đang mở hay đóng qua mỗi lần vẽ lại (chỉ ghi khi chính bạn bấm)
 const uiOpen = {};
@@ -2333,12 +2365,13 @@ function todayView() {
     <div class="pad" style="padding-top:0"><div class="stats s4">${body}</div><button class="btn btn-line btn-sm mt-3" data-act="goto" data-tab="${tab}" data-sub="${sub}">Mở trang này</button></div></details>`;
   return `<div class="space-y-4">
     ${state.sample ? `<div class="card pad small" style="background:var(--amber-bg)">Đang dùng <b>dữ liệu mẫu</b> (việc, thu chi, tiết kiệm, mục tiêu). Vào ⚙️ để xóa phần mẫu. <button class="btn btn-ghost btn-sm" data-act="hide-sample">Ẩn thông báo</button></div>` : ''}
-    <section class="card"><div class="pad flex items-center justify-between"><h2 class="h2">🔥 Việc cần làm ngay</h2><span class="muted small">${now.length}</span></div>
+    ${coachTop()}
+    <details class="card" ${keepOpen('home-now', !mitSet())}><summary class="pad flex items-center justify-between" style="cursor:pointer"><h2 class="h2">🔥 Việc gấp, quá hạn, đến hạn</h2><span class="muted small">${now.length} ▾</span></summary>
       ${now.length ? (() => { const me = defaultMe(), mine = t => isLife(t) || !me || inPerson(t, me) ? 1 : 0, S = sortTasks(now).sort((a, b) => mine(b) - mine(a)), N = 10;
-        return S.slice(0, N).map(t => taskRow(t)).join('') + (S.length > N ? `<div class="pad flex items-center justify-between gap-2 flex-wrap"><span class="small muted">Đang hiện ${N} việc gấp nhất${me ? ` (ưu tiên việc của ${esc(me)})` : ''}.</span><button class="btn btn-line btn-sm" id="home-more" data-act="goto" data-tab="work" data-sub="week">Xem tất cả ${S.length} việc ›</button></div>` : ''); })() : emptyBox('Không có việc gấp, quá hạn hay đến hạn hôm nay.')}</section>
+        return S.slice(0, N).map(t => taskRow(t)).join('') + (S.length > N ? `<div class="pad flex items-center justify-between gap-2 flex-wrap"><span class="small muted">Đang hiện ${N} việc gấp nhất${me ? ` (ưu tiên việc của ${esc(me)})` : ''}.</span><button class="btn btn-line btn-sm" id="home-more" data-act="goto" data-tab="work" data-sub="week">Xem tất cả ${S.length} việc ›</button></div>` : ''); })() : emptyBox('Không có việc gấp, quá hạn hay đến hạn hôm nay.')}</details>
     <section class="card"><div class="pad flex items-center justify-between"><h2 class="h2">🥗 Thực đơn hôm nay</h2><span class="muted small">${ate}/${pl.length} bữa</span></div>${todayMealsHTML(ti)}</section>
     <section class="card pad"><div class="flex items-center justify-between mb-2"><h2 class="h2">🔄 Thói quen hôm nay</h2><span class="muted small">${habOn}/${state.habits.length}</span></div>
-      <div class="flex flex-wrap gap-2">${state.habits.map(h => { const on = isOn(h, ti); return `<button class="btn btn-sm ${on ? 'btn-primary' : 'btn-line'}" data-act="hab" data-h="${h.id}" data-d="${ti}" aria-pressed="${!!on}" ${h.auto ? 'disabled title="Tự động theo thực đơn"' : ''}>${on ? '✓ ' : ''}${esc(h.name)}</button>`; }).join('') || '<span class="muted small">Chưa có thói quen.</span>'}</div></section>
+      <div class="flex flex-wrap gap-2">${state.habits.map(h => { const on = isOn(h, ti); return `<button class="btn btn-sm ${on ? 'btn-primary' : 'btn-line'}" data-act="hab" data-h="${h.id}" data-d="${ti}" aria-pressed="${!!on}" ${h.auto ? 'disabled title="Tự động theo thực đơn"' : ''}>${on ? '✓ ' : ''}${esc(h.name)}${habStreak(h) >= 2 ? ` <span class="tiny" title="Chuỗi ngày liên tục">🔥${habStreak(h)}</span>` : ''}</button>`; }).join('') || '<span class="muted small">Chưa có thói quen.</span>'}</div></section>
     ${breathHomeHTML()}
     ${learnTodayHTML()}
     ${waiting.length ? `<section class="card"><div class="pad flex items-center justify-between"><h2 class="h2">⏳ Đang chờ người khác</h2><span class="muted small">${waiting.length}</span></div>${waiting.map(t => taskRow(t)).join('')}</section>` : ''}
@@ -2371,7 +2404,7 @@ function missingInputs() {
   return m;
 }
 /* --- REVIEW TUẦN (buổi Chủ nhật 30 phút): mọi thứ cần xem gom một trang --- */
-function reviewView() {
+function reviewViewFull() {
   const ti = iso(today()), from = addDays(today(), -6), prevFrom = addDays(today(), -13), o = openTasks();
   const doneWk = state.tasks.filter(t => t.status === 'Xong' && t.doneAt && t.doneAt >= iso(from)).length;
   const sec = (title, body, n) => `<section class="card"><div class="pad flex items-center justify-between"><h2 class="h2">${title}</h2>${n === undefined ? '' : `<span class="muted small">${n}</span>`}</div>${body}</section>`;
@@ -2763,7 +2796,7 @@ const crumbTxt = names => { const s = names.join(' › '); if (s.length <= 56) r
 const taskCrumb = t => { const a = ancestors(t); return a.length ? `<div class="crumb-s" title="${esc(a.map(x => x.name).join(' › '))}">${esc(crumbTxt(a.map(x => x.name)))}</div>` : ''; };
 function taskPills(t, short) { const st = hasKids(t) ? leafStats(t) : null, dp = !tDone(t) ? depsOpen(t) : [], gm = t.gom ? gomMembers(t) : [], bs = batchesOf(t);
   return `${short ? '' : tagFor(t)}${timePill(t)}${t.na ? '<span class="pill p-grey">Không áp dụng</span>' : (short && t.status === 'Chưa làm' ? '' : statusPill(t.status))}${t.prio === 'Cao' && !tDone(t) && !(short && hasKids(t)) ? `<span class="pill p-red">${short ? 'Cao' : 'Ưu tiên cao'}</span>` : ''}${st ? `<span class="pill p-grey">${st.d}/${st.n}</span>` : ''}${gm.length ? `<span class="pill p-purple" title="Đợt gom ${gm.length} việc làm cùng lúc">📦 ${gm.filter(tDone).length}/${gm.length}</span>` : ''}${bs.map(b => `<span class="pill p-purple" title="Làm cùng đợt: ${esc(b.name)}">📦 ${esc(b.code || 'Đợt')}</span>`).join('')}${dueBadge(dueOf(t), tDone(t))}${notYet(t) ? `<span class="tiny muted" title="Ngày bắt đầu">▶ ${fmtShort(parseISO(startOf(t)))}</span>` : ''}${rolePills(t, short)}${t.waiting && !tDone(t) ? `<span class="pill p-amber">Chờ: ${esc(t.waiting)}</span>` : ''}${dp.length ? depPill(t, dp) : ''}${tagsOf(t).map(g => `<span class="tg">${esc(g)}</span>`).join('')}${t.repeat ? `<span class="pill p-grey">↻ ${t.repeat}</span>` : ''}${(t.blocks || []).length ? '<span class="tiny muted">📄</span>' : ''}`; }
-function taskRow(t, opt = {}) {
+function taskRowFull(t, opt = {}) {
   const hot = isHot(t);
   return `<div class="trow ${hot ? 'hot' : ''}" data-act="edit-task" data-id="${t.id}">
     <div style="flex:1;min-width:0">${opt.noCrumb ? '' : taskCrumb(t)}<div class="tname">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta">${taskPills(t)}</div></div>
@@ -2786,10 +2819,10 @@ const projOpts = () => state.tasks.filter(isProj).sort((a, b) => (a.ord || 0) - 
 const inProj = (t, f) => !f || f === 'all' ? true : f === 'loose' ? !t.parent && !hasKids(t) : rootOf(t).id === f;
 const projSelect = () => `<select class="input" data-chg="f-proj" aria-label="Lọc theo dự án"><option value="all">Mọi dự án</option><option value="loose" ${state.filters.proj === 'loose' ? 'selected' : ''}>Việc lẻ (không thuộc dự án)</option>${projOpts().map(p => `<option value="${p.id}" ${state.filters.proj === p.id ? 'selected' : ''}>${esc((p.icon ? p.icon + ' ' : '') + p.name)}</option>`).join('')}</select>`;
 
-function workView() {
-  const pg = state.page && tById(state.page); if (pg) return taskPage(pg);
+// Vẽ một kiểu xem của Công việc (thanh thẻ và cách xem do workView ở coach.js vẽ)
+function workView0(sub, head0) {
   if (state.page) state.page = '';
-  const sub = SUBS.work.some(s => s[0] === state.sub.work) ? state.sub.work : 'proj', head = `<div class="mb-3">${seg('work', SUBS.work, sub)}</div>` + (sub === 'proj' || sub === 'biz' ? '' : scopeBar());
+  const head = head0 + (sub === 'proj' || sub === 'biz' || sub === 'done' ? '' : scopeBar());
   if (sub === 'proj') return head + projHTML();
   if (sub === 'biz') return head + bizView();
   if (sub === 'week') return head + weekView();
@@ -2810,7 +2843,7 @@ function workView() {
     return head + `<div class="flex gap-2 mb-2 flex-wrap fl3">${projSelect()}${personSelect()}</div><p class="small muted mb-3 kfil">${near ? `Đang hiện việc ${me ? `của <b>${esc(me)}</b> ` : ''}bắt đầu hoặc đến hạn trong 14 ngày tới. <button class="btn btn-ghost btn-sm" id="kan-all" data-act="kan-all" data-v="1">Hiện tất cả</button>` : `Đang hiện tất cả việc. <button class="btn btn-ghost btn-sm" id="kan-all" data-act="kan-all" data-v="0">Chỉ việc gần (14 ngày)</button>`}</p><div class="kan" id="kan">${ST.map((s, i) => {
       const all = state.tasks.filter(t => t.status === s && leaf(t)), shut = s === 'Xong' && !state.filters.kanDone, items = shut ? [] : s === 'Xong' ? all.slice(0, 15) : sortTasks(all).slice(0, 80);
       if (shut) return `<div class="kcol kshut" data-col="${s}"><button class="kshut-b" data-act="kan-done" aria-label="Mở cột Xong"><b>${s}</b><span class="muted small">${all.length}</span><span class="tiny muted">▸ mở</span></button></div>`;
-      return `<div class="kcol" data-col="${s}"><div class="flex items-center justify-between mb-2 px-1"><h3 class="h3">${s}</h3><span class="flex items-center gap-1"><span class="muted small">${all.length}</span>${s === 'Xong' ? '<button class="btn btn-ghost btn-sm" data-act="kan-done" aria-label="Thu gọn cột Xong">‹ gọn</button>' : ''}</span></div>
+      return `<div class="kcol" data-col="${s}"><div class="flex items-center justify-between mb-2 px-1"><h3 class="h3">${s}</h3><span class="flex items-center gap-1"><span class="small ${s === 'Đang làm' && all.length > WIP_MAX() ? 't-red' : 'muted'}" title="${s === 'Đang làm' ? 'Nên tối đa ' + WIP_MAX() + ' việc đang làm' : ''}">${all.length}${s === 'Đang làm' ? '/' + WIP_MAX() : ''}</span>${s === 'Xong' ? '<button class="btn btn-ghost btn-sm" data-act="kan-done" aria-label="Thu gọn cột Xong">‹ gọn</button>' : ''}</span></div>
         <div class="space-y-2">${items.map(t => `<article class="kcard" draggable="true" data-id="${t.id}" data-act="edit-task">${taskCrumb(t)}
           <div class="tname" style="font-size:14px">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta">${tagFor(t)}${dueBadge(t.due, s === 'Xong')}${timePill(t)}${rolePills(t, false)}</div>
           <div class="flex justify-end gap-1 mt-2">${i > 0 ? `<button class="btn btn-ghost btn-sm" data-act="kmove" data-id="${t.id}" data-to="${ST[i-1]}" aria-label="Chuyển về ${ST[i-1]}">‹</button>` : ''}${i < 3 ? `<button class="btn btn-ghost btn-sm" data-act="kmove" data-id="${t.id}" data-to="${ST[i+1]}" aria-label="Chuyển sang ${ST[i+1]}">›</button>` : ''}</div></article>`).join('') || '<p class="muted small px-1 py-3">Trống</p>'}${all.length > items.length ? `<p class="muted small px-1">… và ${all.length - items.length} việc khác (lọc theo dự án để xem gọn hơn)</p>` : ''}</div></div>`;
@@ -2821,7 +2854,7 @@ function workView() {
     return head + `<div class="flex gap-2 mb-3 flex-wrap fl3">${projSelect()}${personSelect()}${whenSelect()}</div><div class="mx">${[1,2,3,4].map(q => { const items = sortTasks(o.filter(t => quad(t) === q)); const hints = { 1:'Xử lý trước', 2:'Ô dễ bị bỏ quên nhất — xem mỗi tuần', 3:'Có thể ủy quyền', 4:'Cân nhắc loại bỏ' };
       return `<div class="mxc q${q}"><div class="flex items-center justify-between"><h3 class="h3">${QUAD[q]}</h3><span class="muted small">${items.length}</span></div><p class="tiny muted mb-2">${hints[q]}</p>
         ${items.slice(0, 40).map(t => `<div class="kcard mb-2" data-act="edit-task" data-id="${t.id}" style="cursor:pointer">${taskCrumb(t)}<div class="tname" style="font-size:13.5px">${esc(t.name)}</div><div class="meta">${tagFor(t)}${dueBadge(t.due)}${timePill(t)}</div></div>`).join('') || '<p class="muted small">Trống</p>'}${items.length > 40 ? `<p class="muted small">… và ${items.length - 40} việc khác</p>` : ''}</div>`; }).join('')}</div>
-      <p class="muted small mt-2">Ô được suy ra từ hai ô tick Quan trọng và Khẩn cấp của từng việc (mở việc để sửa). Việc còn ≤ 3 ngày tới hạn hoặc quá hạn tự tính là Khẩn cấp. Chỉ hiện việc nhỏ nhất; việc đã xong tự ẩn.</p>`;
+      <p class="muted small mt-2">Ô được suy ra từ hai ô tick Quan trọng và Khẩn cấp của từng việc (mở việc để sửa). Việc còn ≤ 7 ngày tới hạn hoặc quá hạn tự tính là Khẩn cấp. Chỉ hiện việc nhỏ nhất; việc đã xong tự ẩn.</p>`;
   }
   if (sub === 'cal') {
     const m = state.calMonth, [y, mo] = m.split('-').map(Number), first = new Date(y, mo-1, 1), n = new Date(y, mo, 0).getDate(), off = (first.getDay()+6)%7, ti = iso(today());
@@ -5479,10 +5512,10 @@ setInterval(() => { try { updMirror(); } catch (e) {} }, 4000);
 const updBuildOf = t => (String(t).match(/name="lifeos-build" content="([^"]+)"/) || [])[1] || '';
 function updCard() {
   const from = window.LOS_FROM, src = state.cfg.updSrc || '', b = updBuildOf(document.documentElement.outerHTML.slice(0, 4000));
-  const FROM = { remote: 'bản mới nhất tải từ nguồn cập nhật', cache: 'bản đã tải lần trước (lúc mở không tải được bản mới)', bundled: 'bản gốc đi kèm trang web' };
+  const FROM = { remote: 'bản mới nhất tải từ nguồn cập nhật', cache: 'bản đã lưu trên máy (mở ngay; bản mới tự tải ngầm, dùng từ lần mở sau)', bundled: 'bản gốc đi kèm trang web' };
   return `<div class="card pad mt-4"><h2 class="h2 mb-1">🛠 Quản trị & cập nhật app</h2>
     <p class="muted small mb-2">Cập nhật app bằng cách tải file mới lên kho GitHub của bạn, không cần deploy lại trang web. Mỗi lần mở, app tự lấy bản mới nhất từ link dưới đây; mất mạng thì dùng bản đã tải lần trước.</p>
-    <div class="small mb-2">Đang chạy: <b>${from ? FROM[from] || from : 'file trên máy (không qua trang khởi động)'}</b>${b ? ` · bản dựng ${esc(b)}` : ''}</div>
+    <div class="small mb-2">Đang chạy: <b>${from ? FROM[from] || from : 'file trên máy (không qua trang khởi động)'}</b>${b ? ` · bản dựng ${esc(b)}` : ''}</div>${window.LOS_NEW ? `<div class="small mb-2 t-green">Đã tải sẵn bản mới <b>${esc(window.LOS_NEW)}</b>. <button class="btn btn-primary btn-sm" data-act="upd-reload">Mở lại để dùng</button></div>` : ''}
     ${from ? `<label class="label" for="upd-src">Link file app trên GitHub</label><input id="upd-src" class="input" value="${esc(src)}" placeholder="https://github.com/ten-ban/life-os/blob/main/netlify-deploy/app.html">
       <div class="flex gap-2 flex-wrap mt-2"><button class="btn btn-primary btn-sm" data-act="upd-test">Kiểm tra & lưu</button><button class="btn btn-line btn-sm" data-act="upd-reload">Mở lại để lấy bản mới</button>${src ? '<button class="btn btn-ghost btn-sm" data-act="upd-off">Bỏ nguồn, dùng bản gốc</button>' : ''}</div>
       <p class="tiny muted mt-2" id="upd-msg">${src ? 'Đã đặt nguồn cập nhật: các máy khác nhận theo sau khi đồng bộ.' : 'Chưa đặt nguồn: đang dùng bản gốc đi kèm trang web.'} Nếu bản mới bị lỗi, mở trang với đuôi <b>?ban=goc</b> để chạy bản gốc rồi sửa link.</p>` : '<p class="tiny muted">Phần này dùng cho bản trên web.</p>'}</div>`;
@@ -5499,6 +5532,322 @@ const UPD_A = {
   'upd-reload': () => { updMirror(); location.reload(); },
   'upd-off': el => twoClick(el, 'Bấm lần nữa: bỏ nguồn cập nhật', () => { state.cfg.updSrc = ''; updMirror(); commit(); toast('Đã bỏ nguồn cập nhật, lần mở sau dùng bản gốc'); }),
 };
+
+// Mở từ bản đã lưu: kiểm tra bản mới ở nền, có thì lưu sẵn cho lần mở sau
+async function updBg() {
+  const src = window.LOS_SRC, me = updBuildOf(document.documentElement.outerHTML.slice(0, 4000)); if (!src || window.LOS_FROM === 'remote') return;
+  try { const r = await fetch(src + (src.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const t = await r.text();
+    if (!t.includes('name="lifeos-app"') || /id=["']ldm["']/.test(t)) return; const nb = updBuildOf(t); if (!nb || nb === me) return;
+    const c = await caches.open('lifeos-remote'); await c.put('./__remote-app', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    window.LOS_NEW = nb; toast(`Đã có bản cập nhật ${nb}: mở lại app để dùng`); } catch (e) {} }
+setTimeout(() => { if (window.LOS_SRC) updBg(); }, 2500);
+
+/* ===================== NHỊP LÀM VIỆC (23/12): 3 việc quan trọng, đóng ngày, giới hạn việc dở, ưu tiên thật,
+   việc bị dời nhiều lần, review tuần 4 bước, mục tiêu nối dự án, dòng việc gọn, Công việc 4 thẻ, ẩn mục không dùng ===================== */
+const WIP_MAX = () => Number(state.cfg.wip) || 5;
+const HIGH_MAX = () => Number(state.cfg.highCap) || 10;
+const meName = () => defaultMe();
+// việc của mình: giao cho mình, việc cá nhân, hoặc chưa giao cho ai
+const isMine = t => isLife(t) || !whoOf(t) || inPerson(t, meName());
+const leafOpen = () => openTasks();
+const doingList = () => leafOpen().filter(t => t.status === 'Đang làm' && isMine(t));
+const highList = () => leafOpen().filter(t => t.prio === 'Cao');
+
+/* --- Đếm số lần dời hạn: hạn đổi sang ngày muộn hơn thì +1 (ghi ở mỗi lần lưu) --- */
+let dueSnap = null;
+function coachHook() {
+  if (!state.cfg.movesV) { state.tasks.forEach(t => { if (!t.moves && t.dueOrig && t.due && t.due > t.dueOrig) t.moves = 1; }); state.cfg.movesV = 1; }
+  if (dueSnap) state.tasks.forEach(t => { const d0 = dueSnap.get(t.id); if (d0 && t.due && t.due > d0 && t.status !== 'Xong') t.moves = (t.moves || 0) + 1; });
+  dueSnap = new Map(state.tasks.map(t => [t.id, t.due || '']));
+  const n = doingList().length; if (coachHook.doing !== undefined && n > coachHook.doing && n > WIP_MAX()) setTimeout(() => toast(`Đang làm ${n} việc cùng lúc, nên ≤ ${WIP_MAX()}: chọn việc tạm dừng ở Tổng quan`), 50);
+  coachHook.doing = n;
+}
+const movesPill = t => (t.moves || 0) >= 2 && !tDone(t) ? `<button type="button" class="pill ${t.moves >= 3 ? 'p-red' : 'p-amber'} pill-btn" data-act="mv-coach" data-id="${t.id}" title="Việc đã dời hạn ${t.moves} lần: bấm để xử lý">↻ dời ${t.moves}×</button>` : '';
+
+/* --- Dòng việc gọn (mặc định): tên + hạn + dự án; bấm vào để xem đủ --- */
+function taskRow(t, opt = {}) {
+  if (opt.full || state.cfg.rowFull) return taskRowFull(t, opt);
+  const hot = isHot(t), a = ancestors(t), par = a.length ? a[a.length - 1].name : '', root = a.length ? a[0] : null;
+  const where = par ? `${root && root !== a[a.length - 1] && root.icon ? root.icon + ' ' : ''}${par.length > 34 ? par.slice(0, 32).trim() + '…' : par}` : '';
+  const who = whoOf(t), me = meName();
+  return `<div class="trow trc ${hot ? 'hot' : ''}" data-act="edit-task" data-id="${t.id}">
+    <div style="flex:1;min-width:0"><div class="tname tn2">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div>
+      <div class="meta mt-1">${dueBadge(dueOf(t), tDone(t))}${t.status === 'Đang làm' || t.status === 'Đang chờ' ? statusPill(t.status) : ''}${t.na ? '<span class="pill p-grey">Không áp dụng</span>' : ''}${t.prio === 'Cao' && !tDone(t) ? '<span class="pdot" title="Ưu tiên cao"></span>' : ''}${who && fold(who) !== fold(me) ? `<span>👤 ${esc(who)}</span>` : ''}${movesPill(t)}${where ? `<span class="tiny muted wh" title="${esc(a.map(x => x.name).join(' › '))}">${esc(where)}</span>` : ''}</div></div>
+    ${opt.undo ? `<button class="btn btn-line btn-sm" data-act="undo-task" data-id="${t.id}">Hoàn tác</button>` : !tDone(t) ? `<button class="chk" id="dn-${t.id}" data-act="done-task" data-id="${t.id}" aria-label="Đánh dấu xong">✓</button>` : ''}</div>`;
+}
+
+/* --- 3 việc quan trọng nhất hôm nay --- */
+const mitKey = () => iso(today());
+const mitIds = () => ((state.mit || {})[mitKey()] || []).filter(id => tById(id));
+const mitSet = () => mitIds().length > 0;
+function mitScore(t) { const dl = t.due ? daysLeft(t.due) : 99;
+  return (dl < 0 ? 40 + Math.min(20, -dl) : dl === 0 ? 38 : dl <= 2 ? 30 : dl <= 7 ? 18 : 0) + (quad(t) === 1 ? 15 : quad(t) === 2 ? 6 : 0) + (t.prio === 'Cao' ? 10 : t.prio === 'Thấp' ? -6 : 0) + (t.status === 'Đang làm' ? 8 : 0) + (inPerson(t, meName()) ? 4 : 0) + Math.min(9, (t.moves || 0) * 3); }
+const mitCands = () => leafOpen().filter(t => isMine(t) && t.status !== 'Đang chờ' && !notYet(t) && !depsOpen(t).length).sort((a, b) => mitScore(b) - mitScore(a) || (a.due || '9').localeCompare(b.due || '9'));
+let mitDraft = null;   // gợi ý đang xem (chưa chốt)
+function mitHTML() {
+  const ids = mitIds(), C = mitCands();
+  if (ids.length) { const L = ids.map(tById), dn = L.filter(tDone).length;
+    return `<section class="card mit"><div class="pad flex items-center justify-between gap-2 flex-wrap"><div><h2 class="h2">🎯 3 việc quan trọng nhất hôm nay</h2><p class="small muted mt-1">${dn === L.length ? '<b class="t-green">Xong cả 3 — hôm nay đã thắng.</b> Việc thêm là phần thưởng.' : `Đã xong <b>${dn}/${L.length}</b>. Làm việc khó nhất trước, tắt thông báo khi làm.`}</p></div>
+      <div class="flex gap-2"><button class="btn btn-ghost btn-sm" data-act="mit-pick">Đổi</button><button class="btn btn-line btn-sm" data-act="day-close">🌙 Đóng ngày</button></div></div>
+      ${L.map(t => taskRow(t)).join('')}</section>`; }
+  if (!mitDraft || mitDraft.d !== mitKey()) mitDraft = { d: mitKey(), ids: C.slice(0, 3).map(t => t.id), skip: [] };
+  mitDraft.ids = mitDraft.ids.filter(id => C.some(t => t.id === id)); while (mitDraft.ids.length < 3) { const nx = C.find(t => !mitDraft.ids.includes(t.id) && !mitDraft.skip.includes(t.id)); if (!nx) break; mitDraft.ids.push(nx.id); }
+  return `<section class="card mit"><div class="pad"><h2 class="h2">🎯 Chọn 3 việc quan trọng nhất hôm nay</h2><p class="small muted mt-1">Gợi ý theo hạn, ưu tiên và việc đang dở. Hôm nay chỉ cần xong 3 việc này là đủ; ${C.length > 3 ? `${C.length - 3} việc còn lại để sau` : ''}.</p></div>
+    ${mitDraft.ids.map(id => { const t = tById(id); return `<div class="trow" style="align-items:center"><div style="flex:1;min-width:0"><div class="tname tn2">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta mt-1">${dueBadge(dueOf(t))}${t.prio === 'Cao' ? '<span class="pdot" title="Ưu tiên cao"></span>' : ''}${movesPill(t)}</div></div><button class="btn btn-ghost btn-sm" data-act="mit-swap" data-id="${id}" title="Đổi sang việc gợi ý khác">Đổi ↻</button></div>`; }).join('') || emptyBox('Không còn việc nào cần làm.')}
+    ${mitDraft.ids.length ? `<div class="pad flex gap-2 flex-wrap"><button class="btn btn-primary btn-sm" data-act="mit-lock">Chốt ${mitDraft.ids.length} việc này</button><button class="btn btn-line btn-sm" data-act="mit-pick">Tự chọn từ danh sách</button></div>` : ''}</section>`;
+}
+function mitPick() {
+  const C = mitCands().slice(0, 60), cur = mitIds().length ? mitIds() : (mitDraft ? mitDraft.ids : []);
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:720px"><div class="flex items-center justify-between mb-2"><h2 class="h2">Chọn tối đa 3 việc cho hôm nay</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <p class="small muted mb-2">Xếp theo mức cần làm (quá hạn, ưu tiên, đang dở).</p><div id="mitl">${C.map(t => `<label class="trow" style="cursor:pointer;align-items:center"><input type="checkbox" value="${t.id}" ${cur.includes(t.id) ? 'checked' : ''} style="width:20px;height:20px;flex:none"><div style="flex:1;min-width:0"><div class="tname tn2" style="font-size:14px">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta mt-1">${dueBadge(dueOf(t))}${t.prio === 'Cao' ? '<span class="pdot"></span>' : ''}</div></div></label>`).join('')}</div>
+    <div class="mxfoot"><span class="small" id="mitn"></span><button class="btn btn-primary btn-sm" data-act="mit-save">Lưu</button></div></div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+  const upd = () => { const B = $$('#mitl input'), n = B.filter(b => b.checked).length; B.forEach(b => { b.disabled = !b.checked && n >= 3; }); $('#mitn').textContent = `Đã chọn ${n}/3`; };
+  $$('#mitl input').forEach(b => b.addEventListener('change', upd)); upd();
+}
+
+/* --- Đóng ngày (1 phút): việc chưa xong → Mai / Thứ Hai tới / Giao / Bỏ --- */
+function dayClose() {
+  const ti = iso(today()), ids = mitIds(), L = [...new Set([...ids.map(tById), ...leafOpen().filter(t => isMine(t) && t.due && t.due <= ti)])].filter(t => t && !tDone(t) && !t.na);
+  const doneToday = state.tasks.filter(t => tDone(t) && t.doneAt === ti).length;
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:760px"><div class="flex items-center justify-between mb-1"><h2 class="h2">🌙 Đóng ngày ${fmtShort(today())}</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <p class="small mb-3">Hôm nay xong <b>${doneToday}</b> việc${ids.length ? ` · 3 việc chính: <b>${ids.map(tById).filter(tDone).length}/${ids.length}</b>` : ''}. ${L.length ? `Còn <b>${L.length}</b> việc đến hạn chưa xong: quyết định nhanh từng việc để mai đầu óc nhẹ.` : 'Không còn việc nào đến hạn. Nghỉ ngơi thôi.'}</p>
+    <div id="dcl">${L.map(t => dcRow(t)).join('')}</div>
+    <div class="mxfoot"><span class="small muted">Việc không quyết định giữ nguyên hạn.</span><button class="btn btn-primary btn-sm" data-act="close">Xong</button></div></div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+}
+const nextMon = () => iso(addDays(mondayOf(today()), 7));
+const nextDay = () => iso(addDays(today(), 1));
+function dcRow(t, done) { return `<div class="trow dcr" id="dcr-${t.id}" style="align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="tname tn2" style="font-size:14px">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta mt-1">${dueBadge(dueOf(t))}${movesPill(t)}${done ? `<b class="t-green">${esc(done)}</b>` : ''}</div></div>
+  ${done ? '' : `<div class="flex gap-1 flex-wrap"><button class="btn btn-line btn-sm" data-act="dc-do" data-v="done" data-id="${t.id}">✓ Xong</button><button class="btn btn-line btn-sm" data-act="dc-do" data-v="tmr" data-id="${t.id}">Mai</button><button class="btn btn-line btn-sm" data-act="dc-do" data-v="mon" data-id="${t.id}">T2 tới</button><button class="btn btn-line btn-sm" data-act="dc-do" data-v="who" data-id="${t.id}">Giao…</button><button class="btn btn-ghost btn-sm" data-act="dc-do" data-v="drop" data-id="${t.id}">Bỏ</button></div>`}</div>`; }
+function taskDecide(t, v, after) {
+  if (v === 'done') { setStatus(t, 'Xong'); commit(); return after && after('Đã xong'); }
+  if (v === 'tmr' || v === 'mon') { t.due = v === 'tmr' ? nextDay() : nextMon(); if (t.status === 'Đang làm' && v === 'mon') t.status = 'Chưa làm'; commit(); return after && after('Dời ' + fmtShort(parseISO(t.due))); }
+  if (v === 'drop') { t.na = true; commit(); toast('Đã bỏ việc (đánh dấu Không áp dụng; mở việc để khôi phục)'); return after && after('Đã bỏ'); }
+  if (v === 'who') { const P = allPeople().filter(p => fold(p) !== fold(meName()));
+    openForm({ title: 'Giao việc: ' + t.name.slice(0, 60), saveLabel: 'Giao', values: { who: '', due: t.due || '' }, fields: [{ key: 'who', label: 'Giao cho' + (P.length ? ' (' + P.slice(0, 4).join(', ') + '…)' : ''), required: true }, { key: 'due', label: 'Hạn', type: 'date' }],
+      onSave: x => { t.who = x.who; t.waiting = x.who; t.status = 'Đang chờ'; if (x.due) t.due = x.due; toast(`Đã giao cho ${x.who}: việc chuyển sang Đang chờ`); } }); }
+}
+
+/* --- Giới hạn việc đang làm & ưu tiên thật --- */
+function coachAlerts() {
+  const D = doingList(), H = highList(), out = [];
+  if (D.length > WIP_MAX()) out.push(`<div class="card pad small coach-al"><b>⚡ ${D.length} việc “Đang làm” cùng lúc</b> (nên ≤ ${WIP_MAX()}). Ôm nhiều việc dở thì việc nào cũng chậm: chọn ${WIP_MAX()} việc giữ lại, còn lại về “Chưa làm”. <button class="btn btn-line btn-sm" data-act="wip-open">Chọn việc giữ lại</button></div>`);
+  if (H.length > HIGH_MAX()) out.push(`<div class="card pad small coach-al"><b>🎚 ${H.length} việc ưu tiên Cao</b> (nên ≤ ${HIGH_MAX()}). Cái gì cũng cao thì không còn là ưu tiên. <button class="btn btn-line btn-sm" data-act="prio-open">Rà ưu tiên</button></div>`);
+  return out.join('');
+}
+function wipOpen() {
+  const D = doingList().sort((a, b) => mitScore(b) - mitScore(a)), keep = new Set([...mitIds().filter(id => D.some(t => t.id === id)), ...D.map(t => t.id)].slice(0, WIP_MAX()));
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:720px"><div class="flex items-center justify-between mb-1"><h2 class="h2">Giữ lại tối đa ${WIP_MAX()} việc đang làm</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <p class="small muted mb-2">Đã tick sẵn ${keep.size} việc cần làm nhất (3 việc hôm nay, quá hạn, ưu tiên). Việc bỏ tick chuyển về “Chưa làm”, không mất gì.</p>
+    <div id="wipl">${D.map(t => `<label class="trow" style="cursor:pointer;align-items:center"><input type="checkbox" value="${t.id}" ${keep.has(t.id) ? 'checked' : ''} style="width:20px;height:20px;flex:none"><div style="flex:1;min-width:0"><div class="tname tn2" style="font-size:14px">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta mt-1">${dueBadge(dueOf(t))}${t.prio === 'Cao' ? '<span class="pdot"></span>' : ''}</div></div></label>`).join('')}</div>
+    <div class="mxfoot"><span class="small" id="wipn"></span><button class="btn btn-primary btn-sm" data-act="wip-save">Lưu</button></div></div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+  const upd = () => { $('#wipn').textContent = `Giữ ${$$('#wipl input').filter(b => b.checked).length}/${D.length} việc`; }; $$('#wipl input').forEach(b => b.addEventListener('change', upd)); upd();
+}
+let prioDraft = null;
+function prioOpen(sug) {
+  const H = highList().sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || mitScore(b) - mitScore(a));
+  if (!prioDraft || sug) prioDraft = Object.fromEntries(H.map((t, i) => [t.id, sug ? (i < HIGH_MAX() ? 'Cao' : 'Vừa') : 'Cao']));
+  const n = Object.values(prioDraft).filter(v => v === 'Cao').length;
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:760px"><div class="flex items-center justify-between mb-1"><h2 class="h2">Rà việc ưu tiên Cao</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <p class="small mb-2">Đang để <b class="${n > HIGH_MAX() ? 't-red' : 't-green'}">${n}</b> việc Cao (nên ≤ ${HIGH_MAX()}). Giữ Cao cho việc mà trễ sẽ gây hậu quả thật; còn lại hạ xuống Vừa.</p>
+    <button class="btn btn-line btn-sm mb-2" data-act="prio-sug">Gợi ý: giữ ${HIGH_MAX()} việc gần hạn nhất, còn lại hạ Vừa</button>
+    <div>${H.map(t => `<div class="trow" style="align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="tname tn2" style="font-size:14px">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div><div class="meta mt-1">${dueBadge(dueOf(t))}</div></div>
+      <div class="seg">${['Cao', 'Vừa', 'Thấp'].map(p => `<button data-act="prio-set" data-id="${t.id}" data-v="${p}" aria-pressed="${prioDraft[t.id] === p}">${p}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="mxfoot"><span class="small">${n} Cao · ${H.length - n} hạ xuống</span><button class="btn btn-primary btn-sm" data-act="prio-save">Lưu</button></div></div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+}
+
+/* --- Việc bị dời nhiều lần --- */
+function mvCoach(t) {
+  modalCfg = null;
+  $('#modal').innerHTML = `<div class="sheet" data-stop style="max-width:560px"><div class="flex items-center justify-between mb-1"><h2 class="h2">Việc đã dời ${t.moves} lần</h2><button class="btn btn-ghost btn-sm" data-act="close" aria-label="Đóng">✕</button></div>
+    <p class="mb-2"><b>${t.code ? esc(t.code) + ' · ' : ''}${esc(t.name)}</b></p>
+    <p class="small muted mb-3">Việc bị dời nhiều lần thường vì quá to, chưa rõ bước đầu tiên, hoặc đang chờ người khác. Chọn một cách xử lý:</p>
+    <div class="space-y-2">
+      <button class="btn btn-line w-full" style="justify-content:flex-start" data-act="mv-do" data-v="split" data-id="${t.id}">✂️ Chia nhỏ: mở trang việc, thêm 2–3 việc con làm được trong 1 buổi</button>
+      <button class="btn btn-line w-full" style="justify-content:flex-start" data-act="mv-do" data-v="next" data-id="${t.id}">✏️ Viết lại thành bước tiếp theo cụ thể (động từ + kết quả) và đặt hạn mới</button>
+      <button class="btn btn-line w-full" style="justify-content:flex-start" data-act="mv-do" data-v="who" data-id="${t.id}">👤 Giao người khác / chuyển sang Đang chờ</button>
+      <button class="btn btn-line w-full" style="justify-content:flex-start" data-act="mv-do" data-v="drop" data-id="${t.id}">🗑 Bỏ: việc này không còn cần thiết</button>
+      <button class="btn btn-ghost w-full" style="justify-content:flex-start" data-act="mv-do" data-v="reset" data-id="${t.id}">Giữ nguyên, đếm lại từ đầu</button></div></div>`;
+  $('#modal').classList.add('on'); $('#fab').style.display = 'none';
+}
+
+/* --- Mục tiêu nối với dự án: tiến độ tự tính từ việc con --- */
+function goalProg(g) { const p = g.proj && tById(g.proj); if (!p) return Math.round(g.progress || 0); const s = leafStats(p); return s.n ? Math.round(s.d / s.n * 100) : 0; }
+function goalGuessProj(g) { const tk = s => new Set(fold(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !['cho', 'cua', 'cac', 'va', 'tren', 'hoan', 'tat', 'the'].includes(w)));
+  const G = tk(g.name); let best = null, bs = 0; projOpts().filter(p => !tDone(p)).forEach(p => { const P = tk(p.name), n = [...G].filter(w => P.has(w)).length; if (n > bs) { bs = n; best = p; } }); return bs >= 2 ? best : null; }
+function goalTone(g) { if (!g.due) return ['', '']; const dl = daysLeft(g.due), p = goalProg(g); if (p >= 100) return ['t-green', 'xong'];
+  if (dl < 0) return ['t-red', `quá hạn ${-dl} ngày`]; const span = 90, need = Math.max(0, Math.min(100, (1 - dl / span) * 100));
+  return [p >= need ? 't-green' : p >= need - 20 ? 't-amber' : 't-red', `còn ${dl} ngày`]; }
+function goalsHomeHTML() {
+  const G = state.goals.filter(g => g.status !== 'Hoàn thành'); if (!G.length) return '';
+  return `<section class="card pad"><div class="flex items-center justify-between mb-2"><h2 class="h2">🏔 Mục tiêu</h2><button class="btn btn-ghost btn-sm" data-act="goto" data-tab="me" data-sub="goals">Xem ›</button></div>
+    ${G.map(g => { const p = goalProg(g), [c, l] = goalTone(g), gp = !g.proj && goalGuessProj(g);
+      return `<div class="mb-3"><div class="flex justify-between gap-2 small"><span data-act="edit-goal" data-id="${g.id}" style="cursor:pointer;min-width:0"><b>${esc(g.name)}</b>${g.proj && tById(g.proj) ? ' <span class="tiny muted">· theo dự án</span>' : ''}</span><span class="nowrap"><b>${p}%</b>${l ? ` · <span class="${c}">${l}</span>` : ''}</span></div>
+        <div class="bar mt-1"><i style="width:${p}%;${c === 't-red' ? 'background:var(--red)' : c === 't-amber' ? 'background:#D9A214' : ''}"></i></div>
+        ${gp ? `<button type="button" class="lk tiny mt-1" data-act="goal-link" data-id="${g.id}" data-p="${gp.id}">Gắn với dự án “${esc(gp.name.slice(0, 50))}” để tiến độ tự tính?</button>` : ''}</div>`; }).join('')}</section>`;
+}
+
+/* --- Kết quả tuần (chọn ở review tuần) --- */
+const wkKey = d => iso(mondayOf(d || today()));
+const wkTarget = () => { const g = today().getDay(); return g === 5 || g === 6 || g === 0 ? iso(addDays(mondayOf(today()), 7)) : wkKey(); };
+function weekPlanHTML() {
+  const W = (state.weekPlan || {})[wkKey()] || []; if (!W.length) return '';
+  return `<section class="card pad"><div class="flex items-center justify-between mb-1"><h2 class="h2">🗓 Kết quả tuần này</h2><span class="muted small">${W.filter(x => x.done).length}/${W.length}</span></div>
+    ${W.map((x, i) => `<label class="flex items-center gap-2 small mt-1" style="cursor:pointer"><input type="checkbox" data-act="wp-done" data-i="${i}" ${x.done ? 'checked' : ''} style="width:18px;height:18px"><span class="${x.done ? 'muted' : ''}" style="${x.done ? 'text-decoration:line-through' : ''}">${esc(x.t)}</span>${x.goal && byId(state.goals, x.goal) ? `<span class="tiny muted">· ${esc(byId(state.goals, x.goal).name)}</span>` : ''}</label>`).join('')}</section>`;
+}
+
+/* --- Thói quen: chuỗi ngày liên tục --- */
+function habStreak(h) { let d = today(), n = 0; if (!isOn(h, iso(d))) d = addDays(d, -1); while (isOn(h, iso(d)) && n < 999) { n++; d = addDays(d, -1); } return n; }
+
+/* --- Phần đầu Tổng quan --- */
+function coachTop() { return mitHTML() + weekPlanHTML() + coachAlerts() + goalsHomeHTML(); }
+
+/* ===================== REVIEW TUẦN 4 BƯỚC ===================== */
+let RV = { step: 1, i: 0, log: [] };
+function rvOver() { return leafOpen().filter(t => isMine(t) && t.due && t.due < iso(today())).sort((a, b) => a.due.localeCompare(b.due)); }
+function reviewView() {
+  const steps = ['Nhìn lại', 'Dọn quá hạn', '3 kết quả tuần', 'Lịch & báo cáo'], s = RV.step;
+  const nav = `<div class="rvnav">${steps.map((l, i) => `<button class="rvs ${s === i + 1 ? 'on' : s > i + 1 ? 'ok' : ''}" data-act="rv-step" data-v="${i + 1}"><b>${i + 1}</b><span>${l}</span></button>`).join('')}</div>`;
+  const body = s === 1 ? rv1() : s === 2 ? rv2() : s === 3 ? rv3() : rv4();
+  const foot = `<div class="flex justify-between gap-2 mt-3">${s > 1 ? `<button class="btn btn-line btn-sm" data-act="rv-step" data-v="${s - 1}">‹ Bước trước</button>` : '<span></span>'}${s < 4 ? `<button class="btn btn-primary btn-sm" data-act="rv-step" data-v="${s + 1}">Bước tiếp ›</button>` : ''}</div>`;
+  return `<div class="space-y-3"><div class="card pad"><h2 class="h2">Review tuần</h2><p class="small muted mt-1">4 bước, khoảng 20 phút. Làm vào Chủ nhật hoặc chiều thứ Sáu.</p>${nav}</div>${body}${foot}
+    <details class="card" ${keepOpen('rv-full', false)}><summary class="pad small" style="cursor:pointer">Xem bảng review đầy đủ (danh sách cũ) ▾</summary><div class="pad" style="padding-top:0">${uiOpen['rv-full'] ? reviewViewFull() : '<p class="small muted">Bấm lần nữa để tải danh sách.</p>'}</div></details></div>`;
+}
+function rv1() {
+  const from = iso(addDays(today(), -6)), pf = iso(addDays(today(), -13)), pt = iso(addDays(today(), -7)), ti = iso(today());
+  const done = state.tasks.filter(t => tDone(t) && t.doneAt && t.doneAt >= from && t.doneAt <= ti), prevDone = state.tasks.filter(t => tDone(t) && t.doneAt && t.doneAt >= pf && t.doneAt <= pt).length;
+  const byP = {}; done.forEach(t => { const r = rootOf(t), k = isLife(t) ? 'Việc cá nhân' : r === t ? 'Việc lẻ' : r.name; byP[k] = (byP[k] || 0) + 1; });
+  const days = Array.from({ length: 7 }, (_, i) => iso(addDays(today(), i - 6))), hTot = state.habits.length * 7, hOn = sum(state.habits, h => days.filter(d => isOn(h, d)).length);
+  const sp = (a, b) => sum(state.out.filter(x => x.date >= a && x.date <= b && !isDebtCost(x.cat)));
+  const prevW = (state.weekPlan || {})[iso(addDays(mondayOf(today()), today().getDay() === 0 ? 0 : -7))] || (state.weekPlan || {})[wkKey()] || [];
+  return `<div class="card pad"><h2 class="h2">1. Nhìn lại 7 ngày qua</h2>
+    <div class="stats s4 mt-3">${stat('Việc đã xong', `${done.length}`, 't-green')}${stat('Tuần trước đó', String(prevDone))}${stat('Đang quá hạn', String(rvOver().length), rvOver().length ? 't-red' : '')}${stat('Thói quen', hTot ? Math.round(hOn / hTot * 100) + '%' : '—')}${moneyLocked() ? '' : stat('Chi tiêu 7 ngày', money(sp(from, ti))) + stat('7 ngày trước đó', money(sp(pf, pt)))}</div>
+    ${Object.keys(byP).length ? `<p class="small mt-3"><b>Xong theo dự án:</b> ${Object.entries(byP).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k.length > 40 ? k.slice(0, 38) + '…' : k)} <b>${v}</b>`).join(' · ')}</p>` : ''}
+    ${prevW.length ? `<p class="small mt-2"><b>Kết quả đã đặt:</b> ${prevW.map(x => `${x.done ? '✅' : '⬜'} ${esc(x.t)}`).join(' · ')}</p>` : ''}
+    ${state.habits.length ? `<details class="mt-3"><summary class="small" style="cursor:pointer">Thói quen từng mục ▾</summary><div class="mt-2">${state.habits.map(h => { const n = days.filter(d => isOn(h, d)).length; return `<div class="flex justify-between small"><span>${esc(h.name)}</span><span class="muted">${n}/7${habStreak(h) >= 2 ? ` · 🔥${habStreak(h)}` : ''}</span></div>`; }).join('')}</div></details>` : ''}
+    <p class="small muted mt-3">Câu hỏi cho tuần qua: Điều gì làm tốt? Điều gì làm mình chậm lại? Tuần tới bỏ bớt việc gì?</p></div>`;
+}
+function rv2() {
+  const L = rvOver(); if (RV.i >= L.length) RV.i = 0; const t = L[RV.i];
+  if (!t) return `<div class="card pad"><h2 class="h2">2. Dọn việc quá hạn</h2><p class="mt-2 t-green"><b>Không còn việc quá hạn.</b></p>${RV.log.length ? `<p class="small muted mt-1">Vừa xử lý ${RV.log.length} việc.</p>` : ''}</div>`;
+  const a = ancestors(t);
+  return `<div class="card pad"><div class="flex items-center justify-between gap-2"><h2 class="h2">2. Dọn việc quá hạn</h2><span class="small muted">${RV.i + 1}/${L.length}</span></div>
+    <p class="small muted mt-1">Quyết định từng việc, mỗi việc vài giây. Không chắc thì “Thứ Hai tới”.</p>
+    <div class="rvcard mt-3">${a.length ? `<div class="crumb-s">${esc(crumbTxt(a.map(x => x.name)))}</div>` : ''}<div class="h2 mt-1">${t.code ? `<span class="tcode">${esc(t.code)}</span>` : ''}${esc(t.name)}</div>
+      <div class="meta mt-2">${dueBadge(dueOf(t))}${t.prio === 'Cao' ? '<span class="pill p-red">Ưu tiên cao</span>' : ''}${statusPill(t.status)}${movesPill(t)}${whoOf(t) ? `<span>👤 ${esc(whoOf(t))}</span>` : ''}</div></div>
+    <div class="flex gap-2 flex-wrap mt-3"><button class="btn btn-primary btn-sm" data-act="rv-do" data-v="done" data-id="${t.id}">✓ Xong rồi</button><button class="btn btn-line btn-sm" data-act="rv-do" data-v="tmr" data-id="${t.id}">Mai</button><button class="btn btn-line btn-sm" data-act="rv-do" data-v="mon" data-id="${t.id}">Thứ Hai tới</button>
+      <label class="btn btn-line btn-sm" style="position:relative">Chọn ngày…<input type="date" data-act-chg="rv-date" data-id="${t.id}" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Chọn ngày mới"></label>
+      <button class="btn btn-line btn-sm" data-act="rv-do" data-v="who" data-id="${t.id}">Giao…</button><button class="btn btn-ghost btn-sm" data-act="rv-do" data-v="drop" data-id="${t.id}">Bỏ</button><button class="btn btn-ghost btn-sm" data-act="rv-skip">Để sau ›</button></div></div>`;
+}
+function rv3() {
+  const wk = wkTarget(), W = ((state.weekPlan || {})[wk] || []).concat([{}, {}, {}]).slice(0, 3);
+  const gO = g => `<option value="">— Mục tiêu —</option>` + state.goals.filter(x => x.status !== 'Hoàn thành').map(x => `<option value="${x.id}" ${g === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  return `<div class="card pad"><h2 class="h2">3. Ba kết quả cho tuần ${fmtShort(parseISO(wk))} – ${fmtShort(addDays(parseISO(wk), 6))}</h2>
+    <p class="small muted mt-1">Viết kết quả, không viết việc: “Gửi agency bộ hồ sơ đủ SKU”, không phải “làm hồ sơ”. Gắn với mục tiêu để biết tuần này đẩy mục tiêu nào.</p>
+    ${W.map((x, i) => `<div class="flex gap-2 mt-2 flex-wrap"><input class="input" id="wp-t${i}" value="${esc(x.t || '')}" placeholder="Kết quả ${i + 1}" style="flex:2;min-width:220px"><select class="input" id="wp-g${i}" style="flex:1;min-width:160px">${gO(x.goal)}</select></div>`).join('')}
+    <button class="btn btn-primary btn-sm mt-3" data-act="wp-save" data-wk="${wk}">Lưu 3 kết quả</button>
+    <div class="mt-4">${goalsHomeHTML().replace('<section class="card pad">', '<div>').replace(/<\/section>$/, '</div>')}</div></div>`;
+}
+function rvDays() { const D = []; let d = today(); while (D.length < 10) { const g = d.getDay(); if (g !== 0 && g !== 6) D.push(iso(d)); d = addDays(d, 1); } return D; }
+function rv4() {
+  const D = rvDays(), O = leafOpen().filter(isMine), cap = Number(state.cfg.dayCap) || 8, by = Object.fromEntries(D.map(d => [d, O.filter(t => t.due === d)]));
+  const over = D.filter(d => by[d].length > cap);
+  return `<div class="card pad"><h2 class="h2">4. Lịch 2 tuần tới & báo cáo</h2>
+    <p class="small muted mt-1">Mỗi ngày nên ≤ ${cap} việc. Ngày đỏ là quá tải: bấm “Rải đều” để app chia lại theo ưu tiên trong tuần đó (việc quan trọng lên trước).</p>
+    <div class="rvdays mt-3">${D.map(d => { const n = by[d].length, dt = parseISO(d); return `<div class="rvd ${n > cap ? 'bad' : n ? '' : 'emp'}"><span class="tiny">${WDN[dt.getDay()].replace('Thứ ', 'T').replace('Chủ nhật', 'CN')}</span><b>${fmtShort(dt)}</b><span class="n">${n}</span></div>`; }).join('')}</div>
+    ${over.length ? `<button class="btn btn-primary btn-sm mt-3" data-act="rv-spread">Rải đều ${sum(over, d => by[d].length)} việc của ${over.length} ngày quá tải</button>` : `<p class="small t-green mt-3">Không có ngày nào quá tải.</p>`}
+    <div class="mt-4"><h3 class="h3">Báo cáo tuần gửi quản lý</h3><p class="small muted">Soạn sẵn từ dữ liệu: việc xong, việc chậm, việc cần anh duyệt, kế hoạch tuần tới. Sửa thêm rồi copy gửi.</p>
+      <textarea id="rv-rep" class="input mt-2" rows="14" style="font-size:13px;line-height:1.5">${esc(weekReport())}</textarea>
+      <div class="flex gap-2 mt-2"><button class="btn btn-primary btn-sm" data-act="rv-copy">📋 Copy báo cáo</button></div></div></div>`;
+}
+function weekReport() {
+  const ti = iso(today()), from = iso(addDays(today(), -6)), nm = wkTarget(), ne = iso(addDays(parseISO(nm), 6)), me = meName();
+  const work = t => !isLife(t), nmOf = t => `${t.code ? t.code + ' · ' : ''}${t.name}`;
+  const done = state.tasks.filter(t => tDone(t) && !t.na && work(t) && t.doneAt && t.doneAt >= from && t.doneAt <= ti);
+  const late = leafOpen().filter(t => work(t) && t.due && t.due < ti), appr = leafOpen().filter(t => work(t) && !!(t.appr || '').trim() && (!t.due || t.due <= ne)).slice(0, 10);
+  const next = leafOpen().filter(t => work(t) && t.due && t.due >= nm && t.due <= ne).sort((a, b) => mitScore(b) - mitScore(a)).slice(0, 10), W = (state.weekPlan || {})[nm] || [];
+  const grp = L => { const g = {}; L.forEach(t => { const r = rootOf(t), k = r === t ? 'Khác' : r.name; (g[k] = g[k] || []).push(t); }); return Object.entries(g); };
+  const lines = [`BÁO CÁO TUẦN ${fmtShort(parseISO(from))} – ${fmtShort(today())}${me ? ' · ' + me : ''}`, '',
+    `1. Đã xong (${done.length} việc)`, ...grp(done).flatMap(([k, L]) => [`- ${k}: ${L.length} việc`, ...L.slice(0, 5).map(t => `  + ${nmOf(t)}`), ...(L.length > 5 ? [`  + … và ${L.length - 5} việc khác`] : [])]), '',
+    `2. Đang chậm so với kế hoạch (${late.length} việc)`, ...late.slice(0, 8).map(t => `- ${nmOf(t)} (hạn ${fmtShort(parseISO(t.due))}${whoOf(t) && fold(whoOf(t)) !== fold(me) ? ', ' + whoOf(t) : ''})`), ...(late.length > 8 ? [`- … và ${late.length - 8} việc khác`] : []), '',
+    `3. Cần xem / duyệt (${appr.length})`, ...(appr.length ? appr.map(t => `- ${nmOf(t)}${t.due ? ' (hạn ' + fmtShort(parseISO(t.due)) + ')' : ''}`) : ['- Không có']), '',
+    `4. Tuần ${fmtShort(parseISO(nm))} – ${fmtShort(parseISO(ne))}`, ...(W.length ? ['Kết quả chính:', ...W.map((x, i) => `${i + 1}) ${x.t}`)] : []), 'Việc chính:', ...(next.length ? next.map(t => `- ${nmOf(t)} (${fmtShort(parseISO(t.due))})`) : ['- (chưa có việc có hạn trong tuần)'])];
+  return lines.join('\n');
+}
+function rvSpread() {
+  const D = rvDays(), O = leafOpen().filter(isMine), cap = Number(state.cfg.dayCap) || 8, wk = d => wkKey(parseISO(d)); let moved = 0;
+  [...new Set(D.map(wk))].forEach(w => { const days = D.filter(d => wk(d) === w), L = O.filter(t => days.includes(t.due));
+    if (!days.some(d => L.filter(t => t.due === d).length > cap)) return;
+    const S = [...L].sort((a, b) => mitScore(b) - mitScore(a)), per = Math.max(cap, Math.ceil(S.length / days.length)), cnt = Object.fromEntries(days.map(d => [d, 0]));
+    S.forEach(t => { const d = days.find(x => cnt[x] < per) || days[days.length - 1]; cnt[d]++; if (t.due !== d) { t.due = d; moved++; } }); });
+  commit(); toast(`Đã rải lại ${moved} việc theo ưu tiên`);
+}
+
+/* ===================== CÔNG VIỆC: 4 THẺ + CÁCH XEM ===================== */
+const WORK_LEG = { list: ['today', 'list'], week: ['today', 'week'], kanban: ['proj', 'kanban'], matrix: ['proj', 'matrix'], cal: ['proj', 'cal'], gantt: ['proj', 'gantt'] };
+const WV_PROJ = [['cards', 'Thẻ dự án'], ['kanban', 'Kanban'], ['matrix', 'Eisenhower'], ['cal', 'Lịch'], ['gantt', 'Dòng thời gian']];
+const WV_TODAY = [['week', 'Tuần này'], ['list', 'Tất cả việc']];
+function workView() {
+  const pg = state.page && tById(state.page); if (pg) return taskPage(pg);
+  let sub = state.sub.work; const lg = WORK_LEG[sub]; if (lg) { sub = state.sub.work = lg[0]; state.workView = Object.assign({}, state.workView, { [lg[0]]: lg[1] }); }
+  if (!SUBS.work.some(s => s[0] === sub)) sub = 'proj';
+  const wv = state.workView || {}, v = sub === 'proj' ? (wv.proj || 'cards') : sub === 'today' ? (wv.today || 'week') : sub;
+  const chips = L => `<div class="seg seg-v mb-3" role="group" aria-label="Cách xem">${L.map(([k, l]) => `<button data-act="wv" data-s="${sub}" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+  const head = `<div class="mb-3">${seg('work', SUBS.work, sub)}</div>` + (sub === 'proj' ? chips(WV_PROJ) : sub === 'today' ? chips(WV_TODAY) : '');
+  const inner = sub === 'proj' ? (v === 'cards' ? 'proj' : v) : sub === 'today' ? v : sub;
+  return workView0(inner, head + (sub === 'today' ? coachAlerts() : ''));
+}
+// Ẩn mục không dùng: lọc khỏi thanh thẻ con (seg ở phần chính gọi subHidden)
+const subHidden = (tab, id) => (state.cfg.hideSubs || []).includes(tab + '/' + id);
+function hideSubsCard() {
+  const T = [['study', 'Học tập'], ['health', 'Sức khỏe'], ['me', 'Cá nhân'], ['money', 'Tài chính']];
+  return `<div class="card pad mt-4"><h2 class="h2 mb-1">Ẩn mục không dùng</h2><p class="small muted mb-2">Mục bị ẩn biến khỏi thanh chọn, dữ liệu vẫn giữ nguyên. Bỏ ẩn lúc nào cũng được.</p>
+    ${T.map(([tab, l]) => `<div class="mb-2"><div class="small"><b>${l}</b></div><div class="flex flex-wrap gap-2 mt-1">${SUBS[tab].map(([id, n]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-act="hide-sub" data-k="${tab}/${id}" ${subHidden(tab, id) ? 'checked' : ''}> ẩn ${esc(n)}</label>`).join('')}</div></div>`).join('')}
+    <div class="mt-3 small"><label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-act="row-full" ${state.cfg.rowFull ? 'checked' : ''}> Hiện dòng việc đầy đủ (đường dẫn dự án, mọi nhãn) thay cho dòng gọn</label></div>
+    <div class="mt-2 small flex gap-3 flex-wrap"><label>Tối đa việc “Đang làm” <input class="input" type="number" min="1" max="20" style="width:70px;display:inline-block" value="${WIP_MAX()}" data-cchg="cfg-wip"></label><label>Tối đa việc ưu tiên Cao <input class="input" type="number" min="3" max="50" style="width:70px;display:inline-block" value="${HIGH_MAX()}" data-cchg="cfg-high"></label></div></div>`;
+}
+
+const COACH_A = {
+  'mit-swap': el => { if (!mitDraft) return; const C = mitCands(), i = mitDraft.ids.indexOf(el.dataset.id); mitDraft.skip.push(el.dataset.id); const nx = C.find(t => !mitDraft.ids.includes(t.id) && !mitDraft.skip.includes(t.id)); if (i >= 0) { if (nx) mitDraft.ids[i] = nx.id; else mitDraft.ids.splice(i, 1); } render(); },
+  'mit-lock': () => { state.mit = Object.fromEntries(Object.entries(state.mit || {}).filter(([d]) => d >= iso(addDays(today(), -30)))); state.mit[mitKey()] = mitDraft.ids.slice(0, 3); commit(); toast('Đã chốt 3 việc hôm nay'); },
+  'mit-pick': () => mitPick(),
+  'mit-save': () => { const ids = $$('#mitl input').filter(b => b.checked).map(b => b.value).slice(0, 3); state.mit = state.mit || {}; if (ids.length) state.mit[mitKey()] = ids; else delete state.mit[mitKey()]; closeModal(); commit(); },
+  'day-close': () => dayClose(),
+  'dc-do': el => { const t = tById(el.dataset.id); if (!t) return; taskDecide(t, el.dataset.v, lab => { const r = document.getElementById('dcr-' + t.id); if (r) r.outerHTML = dcRow(t, lab); }); },
+  'wip-open': () => wipOpen(),
+  'wip-save': () => { const keep = new Set($$('#wipl input').filter(b => b.checked).map(b => b.value)); let n = 0; doingList().forEach(t => { if (!keep.has(t.id)) { t.status = 'Chưa làm'; n++; } }); closeModal(); commit(); toast(`${n} việc chuyển về Chưa làm`); },
+  'prio-open': () => { prioDraft = null; prioOpen(); }, 'prio-sug': () => prioOpen(true),
+  'prio-set': el => { prioDraft[el.dataset.id] = el.dataset.v; prioOpen(); },
+  'prio-save': () => { let n = 0; Object.entries(prioDraft || {}).forEach(([id, p]) => { const t = tById(id); if (t && t.prio !== p) { t.prio = p; n++; } }); prioDraft = null; closeModal(); commit(); toast(`Đã đổi ưu tiên ${n} việc`); },
+  'mv-coach': el => { const t = tById(el.dataset.id); if (t) mvCoach(t); },
+  'mv-do': el => { const t = tById(el.dataset.id), v = el.dataset.v; if (!t) return; closeModal();
+    if (v === 'split') return goPage(t.id); if (v === 'next') return taskForm(t); if (v === 'who' || v === 'drop') return taskDecide(t, v);
+    if (v === 'reset') { t.moves = 0; commit(); toast('Đã đếm lại số lần dời'); } },
+  'goal-link': el => { const g = byId(state.goals, el.dataset.id); if (g) { g.proj = el.dataset.p; commit(); toast('Đã gắn mục tiêu với dự án: tiến độ tự tính từ việc con'); } },
+  'wp-done': el => { const W = (state.weekPlan || {})[wkKey()]; if (W && W[Number(el.dataset.i)]) { W[Number(el.dataset.i)].done = el.checked; commit(); } },
+  'wp-save': el => { const wk = el.dataset.wk, W = [0, 1, 2].map(i => ({ t: ($('#wp-t' + i) || {}).value || '', goal: ($('#wp-g' + i) || {}).value || '', done: false })).filter(x => x.t.trim());
+    const old = (state.weekPlan || {})[wk] || []; W.forEach(x => { const o = old.find(y => y.t === x.t); if (o) x.done = o.done; });
+    state.weekPlan = Object.fromEntries(Object.entries(state.weekPlan || {}).filter(([k]) => k >= iso(addDays(today(), -120)))); state.weekPlan[wk] = W; commit(); toast(`Đã lưu ${W.length} kết quả cho tuần ${fmtShort(parseISO(wk))}`); },
+  'rv-step': el => { RV.step = Number(el.dataset.v); render(); window.scrollTo(0, 0); },
+  'rv-do': el => { const t = tById(el.dataset.id); if (!t) return; RV.log.push(t.id); taskDecide(t, el.dataset.v, () => {}); if (el.dataset.v !== 'who') render(); },
+  'rv-skip': () => { RV.i++; render(); },
+  'rv-spread': () => rvSpread(),
+  'rv-copy': () => { const x = $('#rv-rep'); if (!x) return; const v = x.value; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast('Đã copy báo cáo tuần'), () => { x.select(); document.execCommand('copy'); toast('Đã copy báo cáo tuần'); }); },
+  'wv': el => { state.workView = Object.assign({}, state.workView, { [el.dataset.s]: el.dataset.v }); commit(); },
+  'hide-sub': el => { const k = el.dataset.k, H = new Set(state.cfg.hideSubs || []); el.checked ? H.add(k) : H.delete(k); state.cfg.hideSubs = [...H]; commit(); },
+  'row-full': el => { state.cfg.rowFull = el.checked; commit(); },
+};
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.cchg) return; const v = Math.round(Number(el.value) || 0); if (!v) return;
+  if (el.dataset.cchg === 'cfg-wip') state.cfg.wip = Math.max(1, Math.min(20, v)); else state.cfg.highCap = Math.max(3, Math.min(50, v)); commit(); });
+// đổi ngày trong bước dọn quá hạn
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || el.dataset.actChg !== 'rv-date' || !el.value) return; const t = tById(el.dataset.id); if (!t) return; t.due = el.value; RV.log.push(t.id); commit(); toast('Dời sang ' + fmtShort(parseISO(el.value))); });
 
 /* --- PHÁP LÝ (checklist): nạp từ Notion bằng cách dán CSV --- */
 const LEGAL_ST = ['Chưa bắt đầu', 'Đang làm', 'Đã nộp - chờ duyệt', 'Hoàn thành', 'Không áp dụng'];
@@ -5617,9 +5966,11 @@ function moneyView0() {
       <input type="month" class="input" style="width:170px" value="${m}" data-chg="month" aria-label="Chọn tháng"><button class="btn btn-line btn-sm" data-act="fm" data-n="1" aria-label="Tháng sau">›</button></div>
       <div class="flex justify-end mb-2"><button class="btn btn-line btn-sm" data-act="rep-open">📄 Báo cáo tháng</button></div>
       ${sampleRows() ? `<div class="card pad small mb-3 flex items-center justify-between gap-2 flex-wrap" style="background:var(--amber-bg)"><span>Thu chi còn <b>${sampleRows()}</b> khoản <b>dữ liệu mẫu</b> (ghi “(mẫu)”) làm sai số các tháng.</span><button class="btn btn-line btn-sm" id="sample-del" data-act="sample-del">Xóa khoản mẫu</button></div>` : ''}
-      <div class="stats s4">${stat('Còn lại tháng trước', s.carry === null ? '—' : money(s.carry), s.carry < 0 ? 't-red' : '')}${stat('Thu', money(s.tin), 't-green')}${stat('Chi', money(s.tout))}${stat('Còn lại cuối tháng', s.end === null ? '—' : money(s.end), s.end !== null && s.end < 0 ? 't-red' : 't-green')}${stat('Thu − chi trong tháng', money(s.rest), s.rest < 0 ? 't-red' : '')}${stat('Trong đó trả nợ', money(s.debt), 't-purple')}${s.lend ? stat(s.lend > 0 ? 'Cho mượn ra' : 'Nhận lại tiền cho mượn', money(Math.abs(s.lend))) : ''}</div>
+      <div class="card pad hero"><div class="flex items-end justify-between gap-3 flex-wrap"><div><div class="small muted">Còn lại cuối tháng${m === curMonth() ? ' · = tiền đang có trong các ví' : ''}</div><div class="hero-v ${s.end !== null && s.end < 0 ? 't-red' : ''}">${s.end === null ? money(s.rest) : money(s.end)}</div>${s.end === null ? '<div class="tiny muted">tháng trước mốc: thu − chi trong tháng</div>' : ''}</div>
+        <div class="hero-s"><span>Thu <b class="t-green">${money(s.tin)}</b></span><span>Chi <b>${money(s.tout)}</b></span><span>Trả nợ <b class="t-purple">${money(s.debt)}</b></span></div></div>
+        <details class="mt-2" ${keepOpen('flow-why', false)}><summary class="small lk" style="cursor:pointer">Vì sao ra số này? ▾</summary><div class="stats s4 mt-2">${stat('Còn lại tháng trước', s.carry === null ? '—' : money(s.carry), s.carry < 0 ? 't-red' : '')}${stat('Thu', money(s.tin), 't-green')}${stat('Chi', money(s.tout))}${stat('Còn lại cuối tháng', s.end === null ? '—' : money(s.end), s.end !== null && s.end < 0 ? 't-red' : 't-green')}${stat('Thu − chi trong tháng', money(s.rest), s.rest < 0 ? 't-red' : '')}${stat('Trong đó trả nợ', money(s.debt), 't-purple')}${s.lend ? stat(s.lend > 0 ? 'Cho mượn ra' : 'Nhận lại tiền cho mượn', money(Math.abs(s.lend))) : ''}</div>
       <p class="small mt-2 carryf">${s.end !== null ? `Còn lại cuối tháng = <span class="nowrap">${fmt(s.carry)} <span class="muted">(tháng trước)</span></span> + <span class="nowrap t-green">${fmt(s.tin)} <span class="muted">(thu)</span></span> − <span class="nowrap">${fmt(s.tout)} <span class="muted">(chi)</span></span>${s.swipe ? ` + <span class="nowrap">${fmt(s.swipe)} <span class="muted">(quẹt thẻ, tiền chưa ra khỏi ví)</span></span>` : ''}${s.pay ? ` − <span class="nowrap">${fmt(s.pay)} <span class="muted">(trả thẻ)</span></span>` : ''}${s.lend ? ` ${s.lend > 0 ? '−' : '+'} <span class="nowrap">${fmt(Math.abs(s.lend))} <span class="muted">(${s.lend > 0 ? 'cho mượn' : 'nhận trả'})</span></span>` : ''}${s.adj ? ` ${s.adj > 0 ? '+' : '−'} <span class="nowrap">${fmt(Math.abs(s.adj))} <span class="muted">(chỉnh khi đối chiếu ví)</span></span>` : ''} = <b class="nowrap">${money(s.end)}</b>` : `Tháng này trước mốc ${monthLabel(carryStart())} nên chỉ tính thu − chi trong tháng.`}</p>
-      <p class="tiny muted mt-1">Còn lại = tiền đang có trong các ví (Ví & thẻ). Cộng dồn từ ${monthLabel(carryStart())}${state.carry && state.carry.auto ? ', đầu kỳ tính theo số dư các ví' : ` (đầu kỳ nhập tay ${money(carryOpen())})`}.${wCardDebt() && m === curMonth() ? ` Nợ thẻ còn phải trả ${money(wCardDebt())}.` : ''}${wLend() ? ` Tiền cho mượn (${money(wLend())}) theo dõi riêng, khi được trả thì cộng lại.` : ''} <a class="lk" role="button" tabindex="0" style="cursor:pointer" data-act="carry-edit">Chỉnh số tiền đầu kỳ</a></p>
+      <p class="tiny muted mt-1">Còn lại = tiền đang có trong các ví (Ví & thẻ). Cộng dồn từ ${monthLabel(carryStart())}${state.carry && state.carry.auto ? ', đầu kỳ tính theo số dư các ví' : ` (đầu kỳ nhập tay ${money(carryOpen())})`}.${wCardDebt() && m === curMonth() ? ` Nợ thẻ còn phải trả ${money(wCardDebt())}.` : ''}${wLend() ? ` Tiền cho mượn (${money(wLend())}) theo dõi riêng, khi được trả thì cộng lại.` : ''} <a class="lk" role="button" tabindex="0" style="cursor:pointer" data-act="carry-edit">Chỉnh số tiền đầu kỳ</a></p></details></div>
       ${recoHTML(m, s)}${dcCard()}${'' && (state.wallets || []).length && m === curMonth() && s.end !== null ? (() => { const wn = wNet(iso(today())), d = wn - s.end; return `<p class="tiny mt-1 ${Math.abs(d) > 0 ? 't-amber' : 'muted'}">Ví & thẻ hiện có (tiền + cho mượn − nợ thẻ): <b>${money(wn)}</b>${Math.abs(d) > 0 ? ` · lệch <b>${money(d)}</b> so với sổ thu chi — thường do khoản chưa ghi, chưa gắn ví, hoặc số đầu kỳ chưa khớp (bấm “Chỉnh số tiền đầu kỳ” › Lấy theo Ví & thẻ).` : ' · khớp với sổ thu chi ✓'}</p>`; })() : ''}
       ${(state.wallets || []).length ? `<p class="tiny muted mt-2">Chuyển tiền giữa các ví và trả thẻ tín dụng không tính là thu chi — xem ở <a class="lk" role="button" tabindex="0" style="cursor:pointer" data-act="sub" data-tab="money" data-id="wallets">Ví & thẻ</a>. Quẹt thẻ tín dụng tính là chi ngay lúc quẹt.</p>` : ''}
       ${budgetCard(m)}
@@ -6343,13 +6694,16 @@ function menuHTML() {
   const dayCard = (n, d) => { const idx = w * 7 + d, k = dayKcal(idx), pr = dayProtein(idx);
     return `<div class="card pad" style="${idx === tIdx ? 'border-color:var(--accent);border-width:2px;' : ''}"><div class="flex items-center justify-between gap-2 mb-1"><b>${n}${idx === tIdx ? ' · hôm nay' : ''}</b><div class="flex items-center gap-1"><span class="small muted" style="text-align:right">${k ? `<b style="color:var(--ink)">${fmt(k)}</b> kcal${pr ? ` · ${fmtQ(Math.round(pr))} g đạm` : ''}${gap(k)}` : 'Chưa có món'}</span><button class="btn btn-ghost btn-sm" data-act="edit-day" data-i="${idx}" aria-label="Sửa cả ngày bằng chữ" title="Sửa cả ngày bằng chữ">✎</button></div></div>${MEALS.map(m => mealRow(idx, m)).join('')}</div>`; };
   const main = `<div class="card"><div class="pad flex items-center justify-between gap-2"><div><h2 class="h2">Hôm nay · ${WD[tIdx % 7]} · tuần ${Math.floor(tIdx / 7) + 1}</h2><p class="muted small">Đã ăn đúng thực đơn ${done}/${planned.length} bữa${tk ? ` · ${fmt(tk)} kcal theo thực đơn${tgt ? ` (mục tiêu ${fmt(tgt)})` : ''}` : ''}${dayProtein(tIdx) ? ` · ${fmtQ(Math.round(dayProtein(tIdx)))} g đạm${D.targetProtein ? ` (mục tiêu ${fmtQ(D.targetProtein)})` : ''}` : ''}</p></div></div>${todayMealsHTML(ti)}</div>
-    <div class="flex items-center justify-between mt-4 mb-2 gap-2 flex-wrap"><div class="seg">${[0, 1, 2, 3].map(i => `<button data-act="dweek" data-i="${i}" aria-pressed="${w === i}">Tuần ${i + 1}</button>`).join('')}</div>
+    <details class="card mt-4" ${keepOpen('menu-week', false)}><summary class="pad flex items-center justify-between" style="cursor:pointer"><h2 class="h2">📅 Thực đơn cả tuần · đổi món, sao chép tuần</h2><span class="muted small">▾</span></summary><div class="pad" style="padding-top:0">
+    <div class="flex items-center justify-between mb-2 gap-2 flex-wrap"><div class="seg">${[0, 1, 2, 3].map(i => `<button data-act="dweek" data-i="${i}" aria-pressed="${w === i}">Tuần ${i + 1}</button>`).join('')}</div>
       <div class="flex flex-wrap gap-2">${wide ? '' : `<button class="btn btn-primary btn-sm" data-act="bank-open">Ngân hàng món</button>`}<button class="btn btn-line btn-sm" data-act="diet-csv">Nhập từ CSV</button><button class="btn btn-line btn-sm" id="b-copyweek" data-act="copy-week">Sao chép tuần ${w + 1} sang các tuần khác</button>${dietUndo ? '<button class="btn btn-ghost btn-sm" data-act="diet-undo">Hoàn tác lần nhập vừa rồi</button>' : ''}</div></div>
     <p class="muted small mb-2">${wide ? 'Kéo món từ ngân hàng bên phải thả lên món muốn thay; hoặc bấm vào một món để đổi và chỉnh số lượng.' : 'Bấm vào một món để đổi sang món khác có calo tương đương hoặc chỉnh số lượng. Bấm + để thêm món.'} Con số sau mỗi món là kcal ước tính.</p>
     <div class="space-y-2">${WD.map(dayCard).join('')}</div>
     ${(D.principles || []).length ? `<details class="card mt-4"><summary class="pad flex items-center justify-between"><h2 class="h2">Nguyên tắc của bạn</h2><span class="muted small">Bấm để mở ▾</span></summary><div class="pad" style="padding-top:0">${D.principles.map(([k, val]) => `<div class="mb-2"><div class="h3">${esc(k)}</div><div class="small muted">${esc(val)}</div></div>`).join('')}</div></details>` : ''}
+    </div></details>
+    <details class="card mt-3" ${keepOpen('menu-target', false)}><summary class="pad small" style="cursor:pointer">Mục tiêu kcal và đạm mỗi ngày ▾</summary>
     <div class="card pad mt-4"><label class="label" for="kc">Mục tiêu kcal mỗi ngày</label><input id="kc" class="input" type="number" inputmode="numeric" value="${D.targetKcal ?? ''}" data-chg="target-kcal" placeholder="Để trống nếu chưa có"></div>
-    <div class="card pad mt-3"><label class="label" for="kp">Mục tiêu đạm mỗi ngày, gram</label><input id="kp" class="input" type="number" inputmode="numeric" value="${D.targetProtein ?? ''}" data-chg="target-protein" placeholder="Để trống nếu chưa có"></div>`;
+    <div class="card pad mt-3"><label class="label" for="kp">Mục tiêu đạm mỗi ngày, gram</label><input id="kp" class="input" type="number" inputmode="numeric" value="${D.targetProtein ?? ''}" data-chg="target-protein" placeholder="Để trống nếu chưa có"></div></details>`;
   return wide ? `<div class="menu-wrap"><div style="min-width:0">${main}</div><aside class="card bank" aria-label="Ngân hàng món">${bankHTML(false)}</aside></div>` : main;
 }
 // Tìm trong ngân hàng và trong hộp đổi món: chỉ vẽ lại danh sách để không mất con trỏ đang gõ
@@ -6416,8 +6770,8 @@ function meView() {
   if (sub === 'life') return head + lifeView();
   if (sub === 'goals') {
     return head + `<div class="flex items-center justify-between mb-2"><h2 class="h2">Mục tiêu lớn</h2><button class="btn btn-primary btn-sm" data-act="add-goal">+ Thêm mục tiêu</button></div>
-      <div class="space-y-3">${state.goals.map(g => `<div class="card pad" data-act="edit-goal" data-id="${g.id}" style="cursor:pointer"><div class="flex items-start justify-between gap-2"><div class="tname">${esc(g.name)}</div><b>${Math.round(g.progress)}%</b></div>
-        <div class="bar mt-2"><i style="width:${pct(g.progress, 100)}%"></i></div><div class="meta">${areaTag(g.area)}<span class="pill ${g.status === 'Hoàn thành' ? 's-done' : g.status === 'Đang chạy' ? 's-doing' : 's-todo'}">${g.status}</span>${g.due ? `<span>Hạn ${fmtShort(parseISO(g.due))}/${g.due.slice(0,4)}</span>` : ''}</div>
+      <div class="space-y-3">${state.goals.map(g => `<div class="card pad" data-act="edit-goal" data-id="${g.id}" style="cursor:pointer"><div class="flex items-start justify-between gap-2"><div class="tname">${esc(g.name)}</div><b>${goalProg(g)}%</b></div>
+        <div class="bar mt-2"><i style="width:${goalProg(g)}%"></i></div>${g.proj && tById(g.proj) ? `<p class="tiny muted mt-1">Tiến độ tự tính theo dự án: ${esc(tById(g.proj).name)}</p>` : ''}<div class="meta">${areaTag(g.area)}<span class="pill ${g.status === 'Hoàn thành' ? 's-done' : g.status === 'Đang chạy' ? 's-doing' : 's-todo'}">${g.status}</span>${g.due ? `<span>Hạn ${fmtShort(parseISO(g.due))}/${g.due.slice(0,4)}</span>` : ''}</div>
         ${g.why ? `<p class="small muted mt-2">Vì sao quan trọng: ${esc(g.why)}</p>` : ''}</div>`).join('') || emptyBox('Chưa có mục tiêu nào.')}</div>`;
   }
   // Thói quen: bảng gọn, mỗi thói quen một dòng với 7 ô T2–CN
@@ -6460,6 +6814,7 @@ function settingsView() {
     <h2 class="h2 mt-4 mb-2">Danh mục</h2>
     <div class="grid gap-4 md:grid-cols-2">${listEd('areas', 'Khu vực / Mảng', state.cfg.areas, true)}${listEd('expCats', 'Danh mục chi tiêu', state.cfg.expCats)}${listEd('incSrc', 'Nguồn thu', state.cfg.incSrc)}${listEd('blocks', 'Khối kiến thức (môn học)', state.cfg.blocks)}</div>
     ${moneyLocked() ? '' : `<div class="card pad mt-4"><h2 class="h2 mb-1">Ngân sách chi tiêu mỗi tháng</h2><p class="muted small mb-3">Để trống nếu không đặt cho danh mục đó. Thanh ngân sách hiện ở Tài chính → Thu chi.</p><div class="grid grid-cols-2 gap-3">${state.cfg.expCats.filter(c => c !== DEBT_CAT).map(c => `<div><label class="label">${esc(c)}</label><input class="input" inputmode="numeric" data-money data-chg="budget" data-c="${esc(c)}" value="${state.budget[c] ? fmt(state.budget[c]) : ''}" placeholder="0" aria-label="Ngân sách ${esc(c)}"></div>`).join('')}</div></div>`}
+    ${hideSubsCard()}
     ${updCard()}
     <div class="card pad mt-4"><h2 class="h2 mb-1">Dữ liệu</h2><p class="muted small mb-3">Các nút dưới đây thay đổi dữ liệu trên máy này (và sẽ được đồng bộ đi nếu đang bật).</p>
       <div class="flex flex-wrap gap-2"><button class="btn btn-line" data-act="clear-sample" id="b-clear">Xóa dữ liệu mẫu (việc, thu chi, tiết kiệm, mục tiêu)</button><button class="btn btn-line btn-danger" data-act="reset-all" id="b-reset">Đặt lại về ban đầu</button></div></div>`;
@@ -6630,7 +6985,7 @@ const A = {
   }),
   'reset-all': el => twoClick(el, 'Bấm lần nữa để đặt lại', () => { const th = state.theme; state = seed(); state.theme = th; commit(); }),
 };
-Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, {
+Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, COACH_A, {
   'food-view': el => foodView(foodById(el.dataset.id)),
   'food-edit2': el => { closeModal(); foodForm(foodById(el.dataset.id)); },
 });
