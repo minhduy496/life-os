@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="23/12/2026 10:08">
+<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="24/12/2026 16:14">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
@@ -1913,7 +1913,7 @@ async function initSync() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pullIfNewer(); });
 let state = load();
 dataSnap = JSON.stringify(dataOf(state));
-const commit = () => { stampDone(); coachHook(); save(); render(); catReturn(); };
+const commit = () => { stampDone(); coachHook(); loanStamp(); save(); render(); catReturn(); };
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
 async function doBackup() {
   const json = JSON.stringify(state), name = `life-os-backup-${iso(today())}.json`; let ok = false;
@@ -2164,10 +2164,10 @@ function monthSummary(m) {
   const carry = carryBefore(m); return { tin, tout, rest: tin - tout, debt, other: tout - debt, carry, lend: lendNet(m), swipe: cardSwipe(m), pay: cardPay(m), adj: adjNet(m), end: carry === null ? null : carry + monthNet(m) };
 }
 // Đã trả = số trả trước khi dùng hệ thống + ô nhập tay theo tháng + các khoản "Trả nợ" ghi ở Thu chi có chọn khoản vay (tự động, không nhập hai lần)
-const linkedPaid = id => sum(state.out.filter(x => x.loan === id && x.cat === DEBT_CAT));
+const linkedPaid = id => sum(state.out.filter(x => x.loan === id && x.cat === DEBT_CAT), x => Math.max(0, (Number(x.amount) || 0) - (Number(x.int) || 0)));
 const autoPaid = (m, id) => sum(state.out.filter(x => x.loan === id && x.cat === DEBT_CAT && monthOf(x.date) === m));
 const monthRepaid = m => sum(Object.values(state.repay[m] || {}), v => v) + sum(state.out.filter(x => x.loan && x.cat === DEBT_CAT && monthOf(x.date) === m));
-const paidOf = id => (state.paidBefore[id] || 0) + sum(Object.values(state.repay), r => r[id] || 0) + linkedPaid(id);
+const paidOf = id => (state.paidBefore[id] || 0) + sum(Object.values(state.repay), r => r[id] || 0) + linkedPaid(id) + (Number((state.loans.find(l => l.id === id) || {}).adj) || 0);
 const balanceOf = l => Math.max(0, l.principal - paidOf(l.id));
 const interestOf = l => balanceOf(l) * (l.rate || 0) / 100 / 12;
 function daysToDue(day) {
@@ -2278,9 +2278,10 @@ function outForm(o, pre) {
     fields: [{ key:'amount', label:'Số tiền (₫)', type:'money', required:true, k: true }, ...wFld('out', o, isNew), { key:'item', label:'Mục chi', required:true },
       { key:'cat', label:'Danh mục', type:'select', options: state.cfg.expCats, half:true }, { key:'date', label:'Ngày', type:'date', half:true },
       { key:'loan', label:'Khoản vay (khi là Trả nợ — tự trừ dư nợ)', type:'select', options:[{ v:'', l:'— Không liên kết —' }, ...state.loans.map(l => ({ v:l.id, l:l.name }))] },
+      { key:'int', label:'Trong đó tiền lãi (₫) · để trống: app tự tính theo lãi suất', type:'money' },
       { key:'task', label:'Gắn với việc / dự án (để cộng chi phí)', type:'select', options: taskLinkOpts() },
       { key:'note', label:'Ghi chú' }],
-    onSave: v => { wRemember('out', v); if (v.cat !== DEBT_CAT) v.loan = ''; if (!v.task) delete v.task; if (isNew) state.out.push({ id: uid(), ...v }); else Object.assign(o, v); },
+    onSave: v => { wRemember('out', v); if (v.cat !== DEBT_CAT) v.loan = ''; if (!v.loan || !(Number(v.int) > 0)) { delete v.int; if (o.int !== undefined) delete o.int; } if (!v.task) delete v.task; if (isNew) state.out.push({ id: uid(), ...v }); else Object.assign(o, v); },
     onDelete: isNew ? null : () => { state.out = state.out.filter(x => x !== o); } });
   if (!isNew && (state.wallets || []).length) { const b = $('#mform .flex.gap-2.mt-4'); if (b) b.insertAdjacentHTML('beforebegin', `<button class='btn btn-ghost btn-sm mt-3' data-act='out2xfer' data-id='${o.id}'>⇄ Không phải chi tiêu? (trả thẻ, chuyển giữa ví, cho mượn)</button>`); }
 }
@@ -5511,7 +5512,7 @@ function updMirror() { try { const v = (state.cfg && state.cfg.updSrc) || ''; if
 setInterval(() => { try { updMirror(); } catch (e) {} }, 4000);
 const updBuildOf = t => (String(t).match(/name="lifeos-build" content="([^"]+)"/) || [])[1] || '';
 function updCard() {
-  const from = window.LOS_FROM, src = state.cfg.updSrc || '', b = updBuildOf(document.documentElement.outerHTML.slice(0, 4000));
+  const from = window.LOS_FROM, src = state.cfg.updSrc || '', b = ((document.querySelector('meta[name="lifeos-build"]') || {}).content || '');
   const FROM = { remote: 'bản mới nhất tải từ nguồn cập nhật', cache: 'bản đã lưu trên máy (mở ngay; bản mới tự tải ngầm, dùng từ lần mở sau)', bundled: 'bản gốc đi kèm trang web' };
   return `<div class="card pad mt-4"><h2 class="h2 mb-1">🛠 Quản trị & cập nhật app</h2>
     <p class="muted small mb-2">Cập nhật app bằng cách tải file mới lên kho GitHub của bạn, không cần deploy lại trang web. Mỗi lần mở, app tự lấy bản mới nhất từ link dưới đây; mất mạng thì dùng bản đã tải lần trước.</p>
@@ -5527,20 +5528,14 @@ const UPD_A = {
     try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
       const t = await r.text(); if (/id=["']ldm["']/.test(t) || t.length < 200000) throw new Error('đây là trang khởi động (index.html), cần link tới file app.html');
       if (!t.includes('name="lifeos-app"')) throw new Error('không phải file app Life OS');
-      state.cfg.updSrc = u; updMirror(); commit(); toast('Đã lưu nguồn cập nhật · bản dựng ' + (updBuildOf(t) || '?'));
+      state.cfg.updSrc = u; updMirror(); try { const c = await caches.open('lifeos-remote'); await c.put('./__remote-app', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Lifeos-Loader': '2' } })); } catch (e) {} commit(); toast('Đã lưu nguồn cập nhật · bản dựng ' + (updBuildOf(t) || '?') + ' · mở lại app để dùng');
     } catch (e) { msg.innerHTML = `<span class="t-red">Không dùng được link này: ${esc(/fetch/i.test(e.message) ? 'không tải được (kho phải để Public, link phải là file app.html)' : e.message)}.</span><br>Đã thử: ${esc(u)}`; } },
-  'upd-reload': () => { updMirror(); location.reload(); },
+  'upd-reload': () => { updMirror(); try { sessionStorage.setItem('lifeos.fresh', '1'); } catch (e) {} location.reload(); },
   'upd-off': el => twoClick(el, 'Bấm lần nữa: bỏ nguồn cập nhật', () => { state.cfg.updSrc = ''; updMirror(); commit(); toast('Đã bỏ nguồn cập nhật, lần mở sau dùng bản gốc'); }),
 };
 
-// Mở từ bản đã lưu: kiểm tra bản mới ở nền, có thì lưu sẵn cho lần mở sau
-async function updBg() {
-  const src = window.LOS_SRC, me = updBuildOf(document.documentElement.outerHTML.slice(0, 4000)); if (!src || window.LOS_FROM === 'remote') return;
-  try { const r = await fetch(src + (src.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const t = await r.text();
-    if (!t.includes('name="lifeos-app"') || /id=["']ldm["']/.test(t)) return; const nb = updBuildOf(t); if (!nb || nb === me) return;
-    const c = await caches.open('lifeos-remote'); await c.put('./__remote-app', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-    window.LOS_NEW = nb; toast(`Đã có bản cập nhật ${nb}: mở lại app để dùng`); } catch (e) {} }
-setTimeout(() => { if (window.LOS_SRC) updBg(); }, 2500);
+// Trang khởi động tải bản mới ở nền (đoạn BG trong build.py); có bản mới thì báo
+window.addEventListener('lifeos-new', () => { toast(`Đã có bản cập nhật ${window.LOS_NEW}: mở lại app để dùng`); if (state.tab === 'settings') render(); });
 
 /* ===================== NHỊP LÀM VIỆC (23/12): 3 việc quan trọng, đóng ngày, giới hạn việc dở, ưu tiên thật,
    việc bị dời nhiều lần, review tuần 4 bước, mục tiêu nối dự án, dòng việc gọn, Công việc 4 thẻ, ẩn mục không dùng ===================== */
@@ -5848,6 +5843,32 @@ document.addEventListener('change', e => { const el = e.target; if (!el || !el.d
   if (el.dataset.cchg === 'cfg-wip') state.cfg.wip = Math.max(1, Math.min(20, v)); else state.cfg.highCap = Math.max(3, Math.min(50, v)); commit(); });
 // đổi ngày trong bước dọn quá hạn
 document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || el.dataset.actChg !== 'rv-date' || !el.value) return; const t = tById(el.dataset.id); if (!t) return; t.due = el.value; RV.log.push(t.id); commit(); toast('Dời sang ' + fmtShort(parseISO(el.value))); });
+/* ===================== VAY: TÁCH GỐC / LÃI, KHỚP VỚI NGÂN HÀNG =====================
+   Mỗi lần trả góp gồm gốc + lãi; chỉ phần gốc làm giảm dư nợ. Khoản “Trả nợ” ghi ở Thu chi có thêm x.int (tiền lãi trong kỳ).
+   Chưa nhập lãi thì app tự tính: dư nợ trước kỳ × lãi suất năm × số ngày của kỳ / 365 (cách ngân hàng tính lãi trả góp). */
+const isBlank = v => v === undefined || v === null || v === '';
+const payPrin = x => Math.max(0, (Number(x.amount) || 0) - (Number(x.int) || 0));
+const loanPays = id => state.out.filter(x => x.loan === id && x.cat === DEBT_CAT);
+const loanIntPaid = id => sum(loanPays(id), x => Number(x.int) || 0);
+const loanCashPaid = id => (state.paidBefore[id] || 0) + sum(Object.values(state.repay || {}), r => r[id] || 0) + sum(loanPays(id));
+const loanIntMonth = (id, m) => sum(loanPays(id).filter(x => monthOf(x.date) === m), x => Number(x.int) || 0);
+function loanStamp() { let n = 0;
+  (state.loans || []).forEach(l => { const R = loanPays(l.id).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); if (!R.some(x => isBlank(x.int))) return;
+    let bal = l.principal - (state.paidBefore[l.id] || 0) - sum(Object.values(state.repay || {}), r => r[l.id] || 0) - (Number(l.adj) || 0);
+    R.forEach(x => { if (isBlank(x.int)) { const d = parseISO(x.date), days = new Date(d.getFullYear(), d.getMonth(), 0).getDate();
+        x.int = Math.min(Number(x.amount) || 0, Math.max(0, Math.round(Math.max(0, bal) * (Number(l.rate) || 0) / 100 * days / 365))); n++; }
+      bal -= payPrin(x); }); });
+  return n; }
+setTimeout(() => { try { if (loanStamp()) save(); } catch (e) {} }, 0);
+function loanBankForm(l) {
+  openForm({ title: 'Khớp dư nợ với ngân hàng', saveLabel: 'Khớp số', values: { bank: l.bankBal || 0, date: iso(today()) },
+    fields: [{ key: 'bank', label: `Dư nợ hiện tại trên app ngân hàng (₫) · app đang ghi ${money(balanceOf(l))}`, type: 'money', required: true }, { key: 'date', label: 'Ngày xem', type: 'date' }],
+    onSave: v => { const bank = Number(v.bank) || 0, appBal = l.principal - paidOf(l.id), diff = appBal - bank;
+      l.adj = Math.round((Number(l.adj) || 0) + diff); l.bankBal = bank; l.bankAt = v.date || iso(today());
+      toast(diff ? `Đã chỉnh dư nợ ${diff > 0 ? 'giảm' : 'tăng'} ${money(Math.abs(diff))} cho khớp ngân hàng` : 'Đã khớp, không chênh lệch'); } });
+  const b = $('#mform .flex.gap-2.mt-4'); if (b) b.insertAdjacentHTML('beforebegin', `<p class="small muted mt-2">Mở app ngân hàng, xem số dư của khoản vay (số âm, ví dụ −89.246.356) rồi nhập số đó, không cần dấu trừ. Chênh lệch thường do tiền lãi thực tế lệch vài chục nghìn so với số app tự tính.</p>`);
+}
+const LOANFIX_A = { 'loan-bank': el => { const l = byId(state.loans, el.dataset.id); if (l) loanBankForm(l); } };
 
 /* --- PHÁP LÝ (checklist): nạp từ Notion bằng cách dán CSV --- */
 const LEGAL_ST = ['Chưa bắt đầu', 'Đang làm', 'Đã nộp - chờ duyệt', 'Hoàn thành', 'Không áp dụng'];
@@ -6000,11 +6021,12 @@ function moneyView0() {
         <div class="small mt-2" style="line-height:1.65">
           <div>Lãi <b>${fmtQ(l.rate || 0)}%/năm</b>${bal > 0 && l.rate ? ` · khoảng ${money(interestOf(l))} mỗi tháng` : ''}</div>
           ${bal <= 0 ? '<div class="t-green">Đã tất toán</div>' : l.monthly || l.dueDay ? `<div>${l.monthly ? `Trả <b>${money(l.monthly)}</b> mỗi tháng` : ''}${l.monthly && l.dueDay ? ' · ' : ''}${l.dueDay ? `<span class="${dd <= 3 ? 'due-red' : ''}">hạn ngày ${l.dueDay} (${dd === 0 ? 'hôm nay' : `còn ${dd} ngày`})</span>` : ''}</div>` : ''}
-          ${paid > 0 ? `<div class="muted">Đã trả ${money(paid)} (${Math.round(p)}%) trên nợ gốc ${money(l.principal)}</div>` : ''}
+          ${paid > 0 ? `<div class="muted">Đã trả gốc ${money(paid)} (${Math.round(p)}%) trên nợ gốc ${money(l.principal)}${loanIntPaid(l.id) ? ` · lãi đã trả ${money(loanIntPaid(l.id))}` : ''}</div>` : ''}
+          ${l.bankAt ? `<div class="muted tiny">Đã khớp với ngân hàng ngày ${fmtShort(parseISO(l.bankAt))}: ${money(l.bankBal)}</div>` : ''}
           ${bal > 0 && miss.length ? `<div class="t-amber">Chưa nhập ${miss.join(' và ')}. Bấm vào thẻ để nhập.</div>` : ''}
           ${l.note ? `<div class="muted">${esc(l.note)}</div>` : ''}</div>
-        ${bal > 0 ? `<div class="flex flex-wrap items-center gap-2 mt-3">${loanSkip(l, cm) && !(pm > 0) ? `<span class="pill s-done">✓ Tháng này đã trả (ngoài app)</span><button class="btn btn-ghost btn-sm" data-act="loan-skip" data-id="${l.id}" data-m="${cm}">Bỏ đánh dấu</button>` : pm > 0 ? `<span class="pill s-done">✓ Tháng này đã trả ${money(pm)}</span>${quick ? `<button class="btn btn-ghost btn-sm" data-act="loan-unpay" data-id="${l.id}">Hoàn tác</button>` : ''}`
-          : `<button class="btn btn-primary btn-sm" data-act="loan-paid" data-id="${l.id}">✓ Đã trả kỳ này${l.monthly ? ` · ${money(Math.min(l.monthly, bal))}` : ''}</button><button class="btn btn-ghost btn-sm" data-act="loan-skip" data-id="${l.id}" data-m="${cm}" title="Kỳ này đã trả trước hoặc trả ở nơi khác, dư nợ đang nhập đã đúng">Đã trả ngoài app</button>`}${isCardLoan(l) ? `<button class="btn btn-line btn-sm" data-act="loan2w" data-id="${l.id}">→ Chuyển sang Ví & thẻ</button>` : ''}</div>` : ''}</div>`; };
+        ${bal > 0 ? `<div class="flex flex-wrap items-center gap-2 mt-3">${loanSkip(l, cm) && !(pm > 0) ? `<span class="pill s-done">✓ Tháng này đã trả (ngoài app)</span><button class="btn btn-ghost btn-sm" data-act="loan-skip" data-id="${l.id}" data-m="${cm}">Bỏ đánh dấu</button>` : pm > 0 ? `<span class="pill s-done">✓ Tháng này đã trả ${money(pm)}${loanIntMonth(l.id, cm) ? ` (lãi ${money(loanIntMonth(l.id, cm))})` : ''}</span>${quick ? `<button class="btn btn-ghost btn-sm" data-act="loan-unpay" data-id="${l.id}">Hoàn tác</button>` : ''}`
+          : `<button class="btn btn-primary btn-sm" data-act="loan-paid" data-id="${l.id}">✓ Đã trả kỳ này${l.monthly ? ` · ${money(Math.min(l.monthly, Math.round(bal + interestOf(l))))}` : ''}</button><button class="btn btn-ghost btn-sm" data-act="loan-skip" data-id="${l.id}" data-m="${cm}" title="Kỳ này đã trả trước hoặc trả ở nơi khác, dư nợ đang nhập đã đúng">Đã trả ngoài app</button>`}<button class="btn btn-line btn-sm" data-act="loan-bank" data-id="${l.id}">🏦 Khớp số ngân hàng</button>${isCardLoan(l) ? `<button class="btn btn-line btn-sm" data-act="loan2w" data-id="${l.id}">→ Chuyển sang Ví & thẻ</button>` : ''}</div>` : ''}</div>`; };
     return head + `<div class="stats"><div class="stat"><div class="l">Tổng dư nợ</div><div class="v">${money(sum(state.loans, balanceOf))}</div></div><div class="stat"><div class="l">Lãi ước tính / tháng</div><div class="v">${money(sum(state.loans, interestOf))}</div></div><div class="stat"><div class="l">Phải trả / tháng</div><div class="v">${money(sum(state.loans.filter(l => balanceOf(l) > 0), l => l.monthly))}</div></div></div>
       <details class="card sum mt-3" ${keepOpen('loan-help', false)}><summary><div class="small">${topInt ? `Nên dồn tiền trả trước: <b>${esc(topInt.name)}</b> (lãi ${fmtQ(topInt.rate)}%/năm)` : '<b>Cách ưu tiên trả nợ</b>'}</div><span class="chev" aria-hidden="true">?</span></summary>
         <p class="pad small muted" style="padding-top:0">Trả theo <b>lãi suất cao trước</b>, không phải dư nợ thấp trước. Khoản nào có lãi suất %/năm cao nhất thì dồn tiền trả trước, các khoản còn lại trả mức tối thiểu đúng hạn. Không xếp theo số tiền lãi mỗi tháng: khoản nợ lớn lãi thấp có thể tốn lãi nhiều hơn, nhưng trả nó trước vẫn tiết kiệm ít hơn. Số dư nợ là số bạn cung cấp, chưa gồm phí và lãi phát sinh.</p></details>
@@ -6018,7 +6040,7 @@ function moneyView0() {
         <div class="scroll-x"><table class="tb"><thead><tr><th>Tháng</th>${state.loans.map(l => `<th>${esc(l.name)}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>
           <tr><td><b>Đã trả TRƯỚC khi dùng hệ thống</b></td>${state.loans.map(l => `<td><input class="input" inputmode="numeric" data-money data-chg="paid-before" data-l="${l.id}" value="${state.paidBefore[l.id] ? fmt(state.paidBefore[l.id]) : ''}" placeholder="0" aria-label="Đã trả trước khi dùng hệ thống: ${esc(l.name)}"></td>`).join('')}<td>${fmt(sum(state.loans, l => state.paidBefore[l.id] || 0))}</td></tr>
           ${HIST_MONTHS.map(mm => `<tr><td>${monthLabel(mm)}</td>${state.loans.map(l => `<td><input class="input" inputmode="numeric" data-money data-chg="repay" data-m="${mm}" data-l="${l.id}" value="${(state.repay[mm] || {})[l.id] ? fmt(state.repay[mm][l.id]) : ''}" placeholder="${autoPaid(mm, l.id) ? '+' + fmt(autoPaid(mm, l.id)) + ' tự động' : '0'}" aria-label="${monthLabel(mm)}: ${esc(l.name)}"></td>`).join('')}<td>${fmt(monthRepaid(mm))}</td></tr>`).join('')}
-        </tbody><tfoot><tr class="tfoot"><td>Tổng</td>${state.loans.map(l => `<td>${fmt(paidOf(l.id))}</td>`).join('')}<td>${fmt(sum(state.loans, paidOf))}</td></tr></tfoot></table></div></div></details>`;
+        </tbody><tfoot><tr class="tfoot"><td>Tổng</td>${state.loans.map(l => `<td>${fmt(loanCashPaid(l.id))}</td>`).join('')}<td>${fmt(sum(state.loans, l => loanCashPaid(l.id)))}</td></tr></tfoot></table></div></div></details>`;
   }
   // save
   const rv = reserveInfo(), led = savingsLedger();
@@ -6900,7 +6922,7 @@ const A = {
   'rec-all': () => { const n = state.recurring.filter(r => recApply(r, state.month)).length; commit(); toast(`Đã ghi ${n} khoản cố định`); },
   'loan-paid': el => { const l = byId(state.loans, el.dataset.id); if (!l) return; const bal = balanceOf(l);
     if (!(l.monthly > 0)) return outForm(null, { item: 'Trả nợ: ' + l.name, cat: DEBT_CAT, loan: l.id, ...(l.w ? { w: l.w } : {}) });
-    const amount = Math.min(l.monthly, bal); state.out.push({ id: uid(), date: iso(today()), item: 'Trả nợ: ' + l.name, cat: DEBT_CAT, amount, note: '', loan: l.id, quick: true, w: l.w || state.cfg.lastWloan || '' }); commit(); toast(`Đã ghi khoản trả ${money(amount)}`); },
+    const amount = Math.min(l.monthly, Math.round(bal + interestOf(l))); state.out.push({ id: uid(), date: iso(today()), item: 'Trả nợ: ' + l.name, cat: DEBT_CAT, amount, note: '', loan: l.id, quick: true, w: l.w || state.cfg.lastWloan || '' }); commit(); toast(`Đã ghi khoản trả ${money(amount)}`); },
   'loan-unpay': el => { const cm = curMonth(), x = [...state.out].reverse().find(o => o.quick && o.loan === el.dataset.id && monthOf(o.date) === cm); if (x) { state.out = state.out.filter(o => o !== x); commit(); toast('Đã bỏ khoản trả vừa ghi'); } },
   'hab-edit': () => { habEdit = !habEdit; render(); },
   'diet-csv': () => dietCsvOpen(), 'diet-csv-go': () => dietImpApply(), 'diet-csv-tpl': () => dietCsvTemplate(),
@@ -6985,7 +7007,7 @@ const A = {
   }),
   'reset-all': el => twoClick(el, 'Bấm lần nữa để đặt lại', () => { const th = state.theme; state = seed(); state.theme = th; commit(); }),
 };
-Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, COACH_A, {
+Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, COACH_A, LOANFIX_A, {
   'food-view': el => foodView(foodById(el.dataset.id)),
   'food-edit2': el => { closeModal(); foodForm(foodById(el.dataset.id)); },
 });
