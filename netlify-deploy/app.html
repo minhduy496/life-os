@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="24/12/2026 16:14">
+<meta name="lifeos-app" content="1"><meta name="lifeos-build" content="28/12/2026 15:33">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Life OS</title>
@@ -2274,15 +2274,16 @@ function taskForm(t, quick, parent) {
 }
 function outForm(o, pre) {
   const isNew = !o; o = o || Object.assign({ date: iso(today()), item:'', cat: state.cfg.expCats[0], amount: 0, note:'' }, pre || {});
-  openForm({ title: isNew ? 'Ghi khoản chi' : 'Sửa khoản chi', saveLabel: isNew ? 'Lưu khoản chi' : 'Lưu', values: o,
+  openForm({ title: isNew ? 'Ghi khoản chi' : 'Sửa khoản chi', saveLabel: isNew ? 'Lưu khoản chi' : 'Lưu', values: isNew ? o : Object.assign({}, o, { amount: o.amount + advAmtOf(o), advAmt: advAmtOf(o), advWho: advWhoOf(o) }),
     fields: [{ key:'amount', label:'Số tiền (₫)', type:'money', required:true, k: true }, ...wFld('out', o, isNew), { key:'item', label:'Mục chi', required:true },
       { key:'cat', label:'Danh mục', type:'select', options: state.cfg.expCats, half:true }, { key:'date', label:'Ngày', type:'date', half:true },
+      { key:'advAmt', label:'Trong đó chi hộ / ứng trước (sẽ được trả lại)', type:'money', k: true, half:true }, { key:'advWho', label:'Ai trả lại', placeholder:'Công ty, Ngà, Tâm…', half:true },
       { key:'loan', label:'Khoản vay (khi là Trả nợ — tự trừ dư nợ)', type:'select', options:[{ v:'', l:'— Không liên kết —' }, ...state.loans.map(l => ({ v:l.id, l:l.name }))] },
       { key:'int', label:'Trong đó tiền lãi (₫) · để trống: app tự tính theo lãi suất', type:'money' },
       { key:'task', label:'Gắn với việc / dự án (để cộng chi phí)', type:'select', options: taskLinkOpts() },
       { key:'note', label:'Ghi chú' }],
-    onSave: v => { wRemember('out', v); if (v.cat !== DEBT_CAT) v.loan = ''; if (!v.loan || !(Number(v.int) > 0)) { delete v.int; if (o.int !== undefined) delete o.int; } if (!v.task) delete v.task; if (isNew) state.out.push({ id: uid(), ...v }); else Object.assign(o, v); },
-    onDelete: isNew ? null : () => { state.out = state.out.filter(x => x !== o); } });
+    onSave: v => { const aA = v.cat === DEBT_CAT ? 0 : Number(v.advAmt) || 0, aW = String(v.advWho || '').trim(); delete v.advAmt; delete v.advWho; if (isNew) v.id = uid(); wRemember('out', v); if (v.cat !== DEBT_CAT) v.loan = ''; if (!v.loan || !(Number(v.int) > 0)) { delete v.int; if (o.int !== undefined) delete o.int; } if (!v.task) delete v.task; if (isNew) state.out.push({ id: uid(), ...v }); else Object.assign(o, v); const oo = isNew ? state.out.find(x => x.id === v.id) : o; if (oo && (aA || oo.advX)) advSet(oo, oo.amount, aA, aW); },
+    onDelete: isNew ? null : () => { const x = advX(o); if (x) state.xfers = state.xfers.filter(y => y !== x); state.out = state.out.filter(x => x !== o); } });
   if (!isNew && (state.wallets || []).length) { const b = $('#mform .flex.gap-2.mt-4'); if (b) b.insertAdjacentHTML('beforebegin', `<button class='btn btn-ghost btn-sm mt-3' data-act='out2xfer' data-id='${o.id}'>⇄ Không phải chi tiêu? (trả thẻ, chuyển giữa ví, cho mượn)</button>`); }
 }
 function inForm(o, pre) {
@@ -2292,6 +2293,7 @@ function inForm(o, pre) {
       { key:'date', label:'Ngày', type:'date', half:true }, { key:'note', label:'Ghi chú' }],
     onSave: v => { wRemember('in', v); if (isNew) state.inn.push({ id: uid(), ...v }); else Object.assign(o, v); },
     onDelete: isNew ? null : () => { state.inn = state.inn.filter(x => x !== o); } });
+  if (!isNew) { const b = $('#mform .flex.gap-2.mt-4'); if (b) b.insertAdjacentHTML('beforebegin', `<button class='btn btn-ghost btn-sm mt-3' data-act='adv-back' data-id='${o.id}'>↩ Đây là tiền được trả lại (chi hộ, hoàn ứng), không phải thu nhập</button>`); }
 }
 function loanForm(l) {
   const isNew = !l; l = l || { name:'', bank:'', type: LOAN_TYPES[0], principal:0, rate:0, monthly:0, dueDay:1, prio:'2' };
@@ -4704,8 +4706,9 @@ function cardCycle(w, info) {
   if (info && info.s) { b = info.s; a = dOfM(shiftMonth(monthOf(b), -1), w.stmtDay); lbl = `Kỳ sao kê ${fmtShort(addDays(parseISO(a), 1))} – ${fmtShort(parseISO(b))}`; }
   else { const lp = (state.xfers || []).filter(x => x.to === w.id).map(x => x.date).sort().pop(); a = lp || (w.openDate ? iso(addDays(parseISO(w.openDate), -1)) : ''); b = iso(today()); lbl = lp ? `Từ lần trả thẻ ${fmtShort(parseISO(lp))} đến nay` : 'Từ ngày bắt đầu theo dõi đến nay'; }
   const inR = x => x.w === w.id && x.date > a && x.date <= b && (!w.openDate || x.date >= w.openDate);
-  const L = state.out.filter(inR).sort((p, q) => p.date.localeCompare(q.date)), R = state.inn.filter(inR);
-  const after = info && info.s ? sum(state.out.filter(x => x.w === w.id && x.date > info.s)) : 0;
+  const advR = x => x.from === w.id && isLend(wById(x.to)) && x.date > a && x.date <= b && (!w.openDate || x.date >= w.openDate);
+  const L = [...state.out.filter(inR), ...(state.xfers || []).filter(advR).map(x => ({ id: x.advFor || x.id, date: x.date, item: '🧾 Chi hộ: ' + (x.note || ''), amount: x.amount, cat: 'Chi hộ / ứng', w: w.id }))].sort((p, q) => p.date.localeCompare(q.date)), R = state.inn.filter(inR);
+  const after = info && info.s ? sum(state.out.filter(x => x.w === w.id && x.date > info.s)) + sum((state.xfers || []).filter(x => x.from === w.id && isLend(wById(x.to)) && x.date > info.s)) : 0;
   return { a, b, lbl, L, spent: sum(L), refund: sum(R), after };
 }
 
@@ -4771,7 +4774,7 @@ function walletView() {
       ${P2.length ? `<details style="border-top:1px solid var(--line)"><summary class="pad small muted" style="cursor:pointer">${monthLabel(nm)}: <b>${money(due2)}</b> · ${P2.filter(p => !p.done).length} khoản ▾</summary>${P2.map(p => pRow(p, true)).join('')}</details>` : ''}</div>
     <div class="card mt-4"><div class="pad flex items-center justify-between gap-2 flex-wrap"><h2 class="h2">Tài khoản & ví</h2><div class="flex gap-2 flex-wrap"><button class="btn btn-line btn-sm" data-act="xf-add">⇄ Chuyển tiền</button><button class="btn btn-line btn-sm" data-act="w-add">+ Thêm</button></div></div>
       ${A.map(aRow).join('') || emptyBox('Chưa có tài khoản / ví.')}</div>
-    ${LD.length ? `<div class="card mt-4"><div class="pad"><h2 class="h2">🤝 Cho mượn</h2><p class="tiny muted">Tiền người khác đang nợ bạn. Khi nhận tiền trả, bấm “Nhận tiền trả” (ghi thành chuyển tiền từ ô này về ví nhận, không tính là thu).</p></div>${LD.map(lendRow).join('')}</div>` : ''}
+    ${LD.length ? `<div class="card mt-4"><div class="pad"><h2 class="h2">🤝 Cho mượn & chờ hoàn tiền</h2><p class="tiny muted">Tiền người khác (hoặc công ty) đang nợ bạn. Khi nhận tiền trả, bấm “Nhận tiền trả” (ghi thành chuyển tiền từ ô này về ví nhận, không tính là thu).</p></div>${LD.map(lendRow).join('')}</div>` : ''}
     <div class="card mt-4"><div class="pad flex items-center justify-between gap-2 flex-wrap"><h2 class="h2">Thẻ tín dụng</h2><button class="btn btn-line btn-sm" data-act="w-add" data-kind="credit">+ Thẻ tín dụng</button></div>
       ${C.map(cRow).join('') || emptyBox('Chưa có thẻ tín dụng.')}</div>
     <div class="flex gap-2 flex-wrap mt-3 items-center"><button class="btn btn-ghost btn-sm" data-act="w-pick">🏦 Chọn thêm ngân hàng, ví</button><button class="btn btn-ghost btn-sm" data-act="w-bulk">Dán danh sách ví</button>${(state.wallets || []).some(w => w.arch) ? `<button class="btn btn-ghost btn-sm" data-act="w-arch">Ví đã ẩn (${state.wallets.filter(w => w.arch).length})</button>` : ''}
@@ -5265,11 +5268,11 @@ function mxSave() {
 
 /* --- Ví cho mượn: số trả hằng tháng, nhận tiền trả --- */
 const lendGot = (w, m) => sum((state.xfers || []).filter(x => x.from === w.id && monthOf(x.date) === m));
-function lendRow(w) { const b = wBal(w), m = curMonth(), got = lendGot(w, m), due = w.rDay ? dOfM(m, w.rDay) : '', need = Math.min(w.rMonthly || 0, b + got);
+function lendRow(w) { if (isAdvW(w)) return advRow(w); const b = wBal(w), m = curMonth(), got = lendGot(w, m), due = w.rDay ? dOfM(m, w.rDay) : '', need = Math.min(w.rMonthly || 0, b + got);
   return `<div class="trow" style="align-items:center"><span style="font-size:20px;width:26px;flex:none" aria-hidden="true">🤝</span><div style="flex:1;min-width:0;cursor:pointer" data-act="w-open" data-id="${w.id}"><div class="tname" style="font-size:14px">${esc(wName(w))}</div>
     <div class="meta">${w.rMonthly ? `<span>trả ${money(w.rMonthly)}/tháng${w.rDay ? ', ngày ' + w.rDay : ''}</span>` : '<span class="t-amber">chưa nhập số trả hằng tháng</span>'}${got ? `<span class="${need && got >= need ? 't-green' : ''}">tháng này đã nhận ${money(got)}${need && got >= need ? ' ✓' : ''}</span>` : due && iso(today()) > due && b > 0 ? `<span class="t-red">quá hẹn ${fmtShort(parseISO(due))}</span>` : ''}</div></div>
     <div style="text-align:right;flex:none"><div class="tiny muted">Còn nợ</div><b class="nowrap">${money(b)}</b>${b > 0 ? `<div><button class="btn btn-line btn-sm mt-1" data-act="lend-recv" data-id="${w.id}">Nhận tiền trả</button></div>` : ''}</div></div>`; }
-function lendNoti(add) { const m = curMonth(), td = iso(today());
+function lendNoti(add) { const m = curMonth(), td = iso(today()); try { advNoti(add); } catch (e) {}
   wList().filter(w => isLend(w) && w.rMonthly && w.rDay && wBal(w) > 0).forEach(w => { const d = dOfM(m, w.rDay); if (td >= d && lendGot(w, m) < Math.min(w.rMonthly, wBal(w)))
     add(1, '🤝', `${w.name}: chưa nhận tiền trả tháng này`, `Hẹn ${money(w.rMonthly)} ngày ${fmtShort(parseISO(d))} · còn nợ ${money(wBal(w))}`, 'money', 'wallets', 'lend' + w.id + m); }); }
 
@@ -5315,7 +5318,7 @@ function dcIssues() {
   // ghi chú khoản vay đã cũ
   state.loans.filter(l => /bo sung lai suat/.test(fold(l.note)) && l.rate && l.monthly).forEach(l => I.push({ key: 'lnote' + l.id, ic: '📝', t: `Ghi chú khoản vay “${l.name}” còn nhắc bổ sung lãi suất, số trả dù đã nhập đủ`, b: [['Xóa ghi chú cũ', 'dc-lnote', l.id]] }));
   // cho mượn chưa có lịch trả
-  W.filter(w => isLend(w) && !w.arch && wBal(w) > 0 && !w.rMonthly).forEach(w => I.push({ key: 'lsch' + w.id, ic: '🗓️', t: `${w.name}: chưa nhập số trả hằng tháng`, d: 'Nhập số tiền và ngày trả để app nhắc khi đến hẹn mà chưa nhận.', b: [['Nhập lịch trả', 'w-edit', w.id]] }));
+  W.filter(w => isLend(w) && !w.adv && !w.arch && wBal(w) > 0 && !w.rMonthly).forEach(w => I.push({ key: 'lsch' + w.id, ic: '🗓️', t: `${w.name}: chưa nhập số trả hằng tháng`, d: 'Nhập số tiền và ngày trả để app nhắc khi đến hẹn mà chưa nhận.', b: [['Nhập lịch trả', 'w-edit', w.id]] }));
   // sao kê thẻ đã chốt nhưng chưa nhập
   W.filter(w => isCredit(w) && !w.arch && w.stmtDay && w.dueDay).forEach(w => { const s = wLastStmt(iso(today()), w.stmtDay); if (s && s >= (w.openDate || '') && !(w.stmts || {})[s] && wBal(w) > 0) I.push({ key: 'stmt' + w.id + s, ic: '💳', t: `${wName(w)}: sao kê ngày ${fmtShort(parseISO(s))} chưa nhập số phải trả`, b: [['Nhập số sao kê', 'w-stmt', w.id, s]] }); });
   // đầu kỳ chưa lấy theo ví (để cuối cùng: các sửa ở trên làm số đầu kỳ thay đổi)
@@ -5869,6 +5872,62 @@ function loanBankForm(l) {
   const b = $('#mform .flex.gap-2.mt-4'); if (b) b.insertAdjacentHTML('beforebegin', `<p class="small muted mt-2">Mở app ngân hàng, xem số dư của khoản vay (số âm, ví dụ −89.246.356) rồi nhập số đó, không cần dấu trừ. Chênh lệch thường do tiền lãi thực tế lệch vài chục nghìn so với số app tự tính.</p>`);
 }
 const LOANFIX_A = { 'loan-bank': el => { const l = byId(state.loans, el.dataset.id); if (l) loanBankForm(l); } };
+/* ===================== CHI HỘ / ỨNG TRƯỚC RỒI ĐƯỢC TRẢ LẠI =====================
+   Phần trả hộ người khác (bữa ăn chung) hoặc ứng cho công ty (gói AI, in ấn) không phải chi tiêu của mình.
+   Cách ghi: khoản chi giữ phần của mình; phần ứng thành “chuyển tiền” từ ví/thẻ sang ô “Chờ hoàn: <ai>” (giống ô Cho mượn).
+   Khi được trả lại: chuyển từ ô đó về ví nhận, không tính là thu. Ngân sách, danh mục, 6 hũ chỉ còn phần của mình; tiền đang có không đổi. */
+const isAdvW = w => isLend(w) && !!w.adv;
+function advWallet(who) { who = String(who || '').trim() || 'Người khác'; const f = fold(who);
+  let w = (state.wallets || []).find(x => isAdvW(x) && fold(x.advWho || '') === f);
+  if (!w) { w = { id: uid(), ord: state.wallets.length + 1, name: 'Chờ hoàn: ' + who, advWho: who, adv: true, kind: 'lend', last4: '', open: 0, openDate: '', minKeep: 0, dueDay: null, stmtDay: null, payFrom: '', note: '', arch: false, stmts: {}, rMonthly: 0, rDay: null }; state.wallets.push(w); }
+  w.arch = false; return w; }
+const advX = o => o && o.advX ? (state.xfers || []).find(x => x.id === o.advX) || null : null;
+const advAmtOf = o => { const x = advX(o); return x ? x.amount : 0; };
+const advWhoOf = o => { const x = advX(o), w = x && wById(x.to); return w ? w.advWho || w.name : ''; };
+// total = số đã trả (gồm cả phần ứng); amt = phần người khác / công ty trả lại
+function advSet(o, total, amt, who) { amt = Math.max(0, Math.min(Number(amt) || 0, total)); let x = advX(o);
+  if (!amt) { if (x) state.xfers = state.xfers.filter(y => y !== x); delete o.advX; o.amount = total; return; }
+  const w = advWallet(who || advWhoOf(o));
+  if (!x) { x = { id: uid(), kind: 'xfer' }; state.xfers.push(x); o.advX = x.id; }
+  Object.assign(x, { date: o.date, from: o.w || '', to: w.id, amount: amt, note: o.item, advFor: o.id });
+  o.amount = total - amt; }
+// Các khoản ứng chưa được trả lại (trả lại tính cho khoản cũ nhất trước)
+function advPending(w) { let back = sum((state.xfers || []).filter(x => x.from === w.id));
+  return (state.xfers || []).filter(x => x.to === w.id).sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(x => { const r = Math.max(0, x.amount - back); back = Math.max(0, back - x.amount); return Object.assign({}, x, { rest: r }); }).filter(x => x.rest > 0); }
+function advCopy(w) { const P = advPending(w); if (!P.length) return toast('Không còn khoản nào chờ hoàn');
+  const t = `DANH SÁCH ĐỀ NGHỊ HOÀN ỨNG${w.advWho ? ' · ' + w.advWho : ''}\n` + P.map((x, k) => `${k + 1}. ${fmtShort(parseISO(x.date))}/${x.date.slice(0, 4)} · ${x.note || 'Khoản ứng'} · ${fmt(x.rest)} đ`).join('\n') + `\nTổng cộng: ${fmt(sum(P, x => x.rest))} đ`;
+  const done = () => toast(`Đã copy ${P.length} khoản, tổng ${money(sum(P, x => x.rest))}`);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => openForm({ title: 'Danh sách đề nghị hoàn ứng', saveLabel: 'Đóng', values: { t }, fields: [{ key: 't', label: 'Chọn hết rồi copy', type: 'textarea', rows: 10 }], onSave: () => {} }));
+  else openForm({ title: 'Danh sách đề nghị hoàn ứng', saveLabel: 'Đóng', values: { t }, fields: [{ key: 't', label: 'Chọn hết rồi copy', type: 'textarea', rows: 10 }], onSave: () => {} }); }
+// Khoản thu thật ra là tiền được trả lại → chuyển thành “nhận lại tiền ứng”, gắn với khoản chi hoặc ô chờ hoàn
+function advBackForm(i) {
+  const A = wList().filter(w => isAdvW(w) && wBal(w) > 0), lo = iso(addDays(parseISO(i.date), -60));
+  const E = state.out.filter(x => x.date >= lo && x.date <= i.date && x.cat !== DEBT_CAT && x.amount + advAmtOf(x) > 0).sort((a, b) => b.date.localeCompare(a.date) || (b.amount - a.amount)).slice(0, 80);
+  const opts = [...A.map(w => ({ v: 'w:' + w.id, l: `🧾 ${w.name} · đang chờ ${money(wBal(w))}` })), ...E.map(x => ({ v: 'o:' + x.id, l: `${fmtShort(parseISO(x.date))} · ${x.item} · ${money(x.amount + advAmtOf(x))}${advAmtOf(x) ? ' (đã có chi hộ ' + money(advAmtOf(x)) + ')' : ''}` }))];
+  if (!opts.length) return toast('Không tìm thấy khoản chi nào trong 60 ngày trước ngày nhận tiền');
+  const who = ((i.note || '').match(/^\s*(.+?)\s+(trả|chuyển|hoàn|gửi|ck)(?=\s|$)/i) || [])[1] || '';
+  openForm({ title: 'Đây là tiền được trả lại', saveLabel: 'Ghi là tiền được trả lại', values: { to: opts[0].v, who, amount: i.amount },
+    fields: [{ key: 'to', label: 'Trả lại cho khoản nào', type: 'select', options: opts, required: true }, { key: 'who', label: 'Ai trả (khi chọn khoản chi)', placeholder: 'Ngà, Tâm, Công ty…', half: true }, { key: 'amount', label: 'Số tiền (₫)', type: 'money', k: true, half: true }],
+    onSave: v => { const amt = Math.min(Number(v.amount) || 0, i.amount); if (!(amt > 0)) return; let w = null;
+      if (String(v.to).startsWith('o:')) { const o = state.out.find(x => x.id === v.to.slice(2)); if (!o) return; const cur = advAmtOf(o), tot = o.amount + cur;
+        advSet(o, tot, Math.min(tot, cur + amt), String(v.who || '').trim() || advWhoOf(o)); w = wById((advX(o) || {}).to); }
+      else w = wById(String(v.to).slice(2));
+      if (!w) return;
+      state.xfers.push({ id: uid(), kind: 'xfer', date: i.date, from: w.id, to: i.w || '', amount: amt, note: 'Nhận lại: ' + (i.note || i.src || w.name) });
+      if (amt >= i.amount) state.inn = state.inn.filter(x => x !== i); else i.amount -= amt;
+      toast(`Đã ghi ${money(amt)} là tiền ${w.advWho || ''} trả lại, không còn tính là thu`); } });
+  const n = $('#mform'); if (n) n.insertAdjacentHTML('afterbegin', `<p class="small mb-2">Khoản thu <b>${money(i.amount)}</b> ngày ${fmtShort(parseISO(i.date))} sẽ đổi thành tiền được trả lại: không tính là thu, và phần tương ứng của khoản chi không còn tính vào ngân sách.</p>`);
+}
+function advNoti(add) { const td = iso(today());
+  wList().filter(w => isAdvW(w) && wBal(w) > 0).forEach(w => { const P = advPending(w), d = P.length ? P[0].date : ''; if (d && d <= iso(addDays(today(), -14)))
+    add(1, '🧾', `${w.name}: còn ${money(wBal(w))} chưa nhận lại`, `Khoản sớm nhất ${fmtShort(parseISO(d))}. ${/cong ty/.test(fold(w.advWho || '')) ? 'Bấm “Đề nghị hoàn” để copy danh sách gửi kế toán.' : ''}`, 'money', 'wallets', 'adv' + w.id + curMonth()); }); void td; }
+const ADV_A = {
+  'adv-copy': el => { const w = wById(el.dataset.id); if (w) advCopy(w); },
+  'adv-back': el => { const i = state.inn.find(x => x.id === el.dataset.id); if (i) { closeModal(); advBackForm(i); } } };
+function advRow(w) { const b = wBal(w), P = advPending(w);
+  return `<div class="trow" style="align-items:center"><span style="font-size:20px;width:26px;flex:none" aria-hidden="true">🧾</span><div style="flex:1;min-width:0;cursor:pointer" data-act="w-open" data-id="${w.id}"><div class="tname" style="font-size:14px">${esc(w.name)}</div>
+    <div class="meta">${b > 0 ? `<span>${P.length} khoản chờ hoàn${P.length ? ', sớm nhất ' + fmtShort(parseISO(P[0].date)) : ''}</span>` : '<span class="t-green">đã nhận đủ</span>'}</div></div>
+    <div style="text-align:right;flex:none"><div class="tiny muted">Chờ hoàn</div><b class="nowrap">${money(b)}</b>${b > 0 ? `<div class="flex gap-1 mt-1" style="justify-content:flex-end"><button class="btn btn-ghost btn-sm" data-act="adv-copy" data-id="${w.id}">📋 Đề nghị hoàn</button><button class="btn btn-line btn-sm" data-act="lend-recv" data-id="${w.id}">Nhận tiền trả</button></div>` : ''}</div></div>`; }
 
 /* --- PHÁP LÝ (checklist): nạp từ Notion bằng cách dán CSV --- */
 const LEGAL_ST = ['Chưa bắt đầu', 'Đang làm', 'Đã nộp - chờ duyệt', 'Hoàn thành', 'Không áp dụng'];
@@ -6001,7 +6060,7 @@ function moneyView0() {
         <div class="card"><div class="pad flex items-center justify-between"><h2 class="h2">Tiền vào · ${monthLabel(m)}</h2><button class="btn btn-line btn-sm" data-act="add-in">+ Thu</button></div>
           ${ins.length ? dayGroup(ins, x => `<div class="trow" data-act="edit-in" data-id="${x.id}" style="align-items:center"><div style="flex:1"><div class="tname">${esc(x.src)}</div><div class="meta">${wPill(x.w)}${x.note ? `<span>${esc(x.note)}</span>` : ''}</div></div><b class="t-green">+${money(x.amount)}</b></div>`, false) : emptyBox('Chưa có khoản thu trong tháng này.')}</div></div>
       <div class="card mt-4"><div class="pad flex items-center justify-between"><h2 class="h2">Tiền ra · ${monthLabel(m)}</h2><div class="flex gap-2"><button class="btn btn-line btn-sm" data-act="mx-open">☰ Ghi nhiều khoản</button><button class="btn btn-primary btn-sm" data-act="add-out">+ Chi</button></div></div>
-        ${outs.length ? dayGroup(outs, x => `<div class="trow" data-act="edit-out" data-id="${x.id}" style="align-items:center"><div style="flex:1;min-width:0"><div class="tname">${esc(x.item)}</div><div class="meta"><span class="pill ${x.cat === DEBT_CAT ? 'p-purple' : 'p-grey'}">${esc(x.cat)}</span>${x.task && tById(x.task) ? `<span class="pill p-blue" title="${esc(tById(x.task).name)}">🔗 ${esc(tById(x.task).code || tById(x.task).name.slice(0, 24))}</span>` : ''}${wPill(x.w)}${x.note ? `<span>${esc(x.note)}</span>` : ''}${(state.wallets || []).length && ((x.cat === DEBT_CAT && !x.loan) || /cho muon|muon |chuyen tien|chuyen khoan|tat toan the|thanh toan the|tra the/.test(fold(x.item))) ? `<button class='pill p-amber pill-btn' data-act='out2xfer' data-id='${x.id}' title='Có thể không phải chi tiêu'>⇄ trả thẻ / chuyển tiền?</button>` : ''}</div></div><b class="${x.cat === DEBT_CAT ? 't-purple' : ''}">−${money(x.amount)}</b></div>`, true) : emptyBox('Chưa có khoản chi trong tháng này. Bấm + để ghi.')}</div>
+        ${outs.length ? dayGroup(outs, x => `<div class="trow" data-act="edit-out" data-id="${x.id}" style="align-items:center"><div style="flex:1;min-width:0"><div class="tname">${esc(x.item)}</div><div class="meta"><span class="pill ${x.cat === DEBT_CAT ? 'p-purple' : 'p-grey'}">${esc(x.cat)}</span>${x.task && tById(x.task) ? `<span class="pill p-blue" title="${esc(tById(x.task).name)}">🔗 ${esc(tById(x.task).code || tById(x.task).name.slice(0, 24))}</span>` : ''}${wPill(x.w)}${advAmtOf(x) ? `<span class="pill p-amber" title="Phần chi hộ / ứng trước, không tính vào ngân sách">🧾 chi hộ ${money(advAmtOf(x))}${advWhoOf(x) ? ' · ' + esc(advWhoOf(x)) : ''}</span>` : ''}${x.note ? `<span>${esc(x.note)}</span>` : ''}${(state.wallets || []).length && ((x.cat === DEBT_CAT && !x.loan) || /cho muon|muon |chuyen tien|chuyen khoan|tat toan the|thanh toan the|tra the/.test(fold(x.item))) ? `<button class='pill p-amber pill-btn' data-act='out2xfer' data-id='${x.id}' title='Có thể không phải chi tiêu'>⇄ trả thẻ / chuyển tiền?</button>` : ''}</div></div><b class="${x.cat === DEBT_CAT ? 't-purple' : ''}">−${money(x.amount)}</b></div>`, true) : emptyBox('Chưa có khoản chi trong tháng này. Bấm + để ghi.')}</div>
       <div class="card pad mt-4"><h2 class="h2 mb-2">Cả năm ${year}</h2>${bars(yr.map(r => ({ label: String(Number(r.mm.slice(5))), vals: [r.tin, r.tout] })), ['#3F7A4F', '#8A5A35'], ['Thu', 'Chi'])}
         <div class="scroll-x mt-3"><table class="tb"><thead><tr><th>Tháng</th><th>Thu</th><th>Chi</th><th>Thu − chi</th><th>Còn lại cuối tháng</th></tr></thead><tbody>${yr.filter(r => r.tin || r.tout || (r.end !== null && r.mm <= curMonth())).map(r => `<tr><td>${Number(r.mm.slice(5))}</td><td>${r.tin ? fmt(r.tin) : '—'}</td><td>${r.tout ? fmt(r.tout) : '—'}</td><td class="${r.rest < 0 ? 't-red' : ''}">${r.tin || r.tout ? fmt(r.rest) : '—'}</td><td class="${r.end < 0 ? 't-red' : ''}">${r.end === null ? '—' : fmt(r.end)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center" class="muted">Chưa có số liệu</td></tr>'}</tbody>
         <tfoot><tr class="tfoot"><td>Cả năm</td><td>${fmt(sum(yr, r => r.tin))}</td><td>${fmt(sum(yr, r => r.tout))}</td><td>${fmt(sum(yr, r => r.rest))}</td><td>${(() => { const L = yr.filter(r => r.end !== null && r.mm <= curMonth()).pop(); return L ? fmt(L.end) : '—'; })()}</td></tr></tfoot></table></div><p class="muted tiny mt-2">Bảng chỉ hiện tháng có số liệu.</p></div>`;
@@ -7007,7 +7066,7 @@ const A = {
   }),
   'reset-all': el => twoClick(el, 'Bấm lần nữa để đặt lại', () => { const th = state.theme; state = seed(); state.theme = th; commit(); }),
 };
-Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, COACH_A, LOANFIX_A, {
+Object.assign(A, BLK_A, WORK_A, LEARN_A, MONEY_A, BULK_A, BZ_A, UX_A, REL_A, GT_A, LIFE_A, OPT_A, AI_A, WALLET_A, MONEY2_A, MONEY3_A, UPD_A, COACH_A, LOANFIX_A, ADV_A, {
   'food-view': el => foodView(foodById(el.dataset.id)),
   'food-edit2': el => { closeModal(); foodForm(foodById(el.dataset.id)); },
 });
